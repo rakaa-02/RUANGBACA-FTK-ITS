@@ -78,14 +78,20 @@ class AnggotaController extends Controller
 
     private function validasi(Request $request, ?Akun $akun = null): array
     {
+        // rapikan nomor HP dulu (+62 / 62 / spasi / tanda hubung → 08xxxxxxxxxx)
+        $request->merge(['no_telepon' => Akun::rapikanTelepon($request->input('no_telepon'))]);
+
         return $request->validate([
             'Nickname' => ['required', 'string', 'max:50', Rule::unique('akun', 'Nickname')->ignore($akun?->id)],
             'NIM' => ['required', 'string', 'max:20', Rule::unique('akun', 'NIM')->ignore($akun?->id)],
             'Fakultas' => ['required', 'string', 'max:100'],
+            'no_telepon' => ['required', 'regex:/^08\d{8,12}$/'],
             'Password' => [$akun ? 'nullable' : 'required', 'string', 'min:6', 'max:100'],
         ], [
             'Nickname.unique' => 'Nickname ini sudah dipakai.',
             'NIM.unique' => 'NIM ini sudah terdaftar.',
+            'no_telepon.required' => 'Nomor telepon wajib diisi agar mahasiswa bisa dihubungi.',
+            'no_telepon.regex' => 'Nomor telepon tidak valid. Contoh: 081234567890.',
             'Password.min' => 'Password minimal 6 karakter.',
         ]);
     }

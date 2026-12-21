@@ -3,7 +3,7 @@
 @php $edit = $buku->exists; @endphp
 @section('title', $edit ? 'Edit Buku' : 'Tambah Buku')
 @section('heading', $edit ? 'Edit Buku' : 'Tambah Buku Baru')
-@section('lead', 'Satu baris data = satu eksemplar buku.')
+@section('lead', 'Satu baris data = satu eksemplar buku. Tanggal masuk dicatat otomatis oleh sistem.')
 
 @section('content')
 <div class="card accent" style="max-width:900px;margin:0 auto">
@@ -69,9 +69,11 @@
                 @error('lokasi')<span class="err">{{ $message }}</span>@enderror
             </div>
             <div class="field">
-                <label for="tanggal">Tanggal Masuk</label>
-                <input class="input" id="tanggal" type="date" name="tanggal" value="{{ old('tanggal', optional($buku->tanggal)->format('Y-m-d')) }}" required>
-                @error('tanggal')<span class="err">{{ $message }}</span>@enderror
+                <label>Tanggal Masuk</label>
+                <div class="info-tetap">
+                    {{ $edit && $buku->tanggal ? $buku->tanggal->translatedFormat('d F Y') : now()->translatedFormat('d F Y') }}
+                </div>
+                <span class="hint">Diisi otomatis oleh sistem dan tidak dapat diubah.</span>
             </div>
         </div>
 

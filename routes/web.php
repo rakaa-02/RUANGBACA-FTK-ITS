@@ -33,11 +33,13 @@ Route::middleware(PeranMiddleware::class.':admin')->prefix('admin')->name('admin
     Route::patch('/peminjaman/{peminjaman}/kembalikan', [Admin\PeminjamanController::class, 'kembalikan'])->name('peminjaman.kembalikan');
     Route::delete('/peminjaman/{peminjaman}', [Admin\PeminjamanController::class, 'destroy'])->name('peminjaman.destroy');
 
+    Route::patch('/peminjaman/{peminjaman}/bayar', [Admin\PeminjamanController::class, 'bayar'])->name('peminjaman.bayar');
+
+    Route::get('/dipinjam/export', [Admin\DipinjamController::class, 'export'])->name('dipinjam.export');
     Route::get('/dipinjam', [Admin\DipinjamController::class, 'index'])->name('dipinjam');
 
     Route::resource('anggota', Admin\AnggotaController::class)->except('show')->parameters(['anggota' => 'akun']);
 
-    Route::get('/peminjam', [Admin\PeminjamController::class, 'index'])->name('peminjam.index');
     Route::get('/peminjam/{akun}', [Admin\PeminjamController::class, 'show'])->name('peminjam.show');
 });
 

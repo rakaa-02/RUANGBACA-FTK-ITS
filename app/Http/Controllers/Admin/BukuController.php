@@ -25,12 +25,13 @@ class BukuController extends Controller
 
     public function create(): View
     {
-        return view('admin.buku.form', ['buku' => new Buku(['tanggal' => now()->toDateString()])]);
+        return view('admin.buku.form', ['buku' => new Buku]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        Buku::create($this->validasi($request));
+        // tanggal masuk selalu diisi sistem (hari ini) dan tidak bisa diubah dari formulir
+        Buku::create($this->validasi($request) + ['tanggal' => now()->toDateString()]);
 
         return redirect()->route('admin.buku.index')->with('sukses', 'Buku berhasil ditambahkan.');
     }
@@ -74,24 +75,28 @@ class BukuController extends Controller
 
     public function export(): BinaryFileResponse
     {
-        $baris = Buku::orderBy('id_buku')->cursor()->map(fn ($b) => [
-            $b->id_buku,
-            $b->tanggal?->format('Y-m-d') ?? '',
-            $b->judul, $b->pengarang, $b->kota_terbit, $b->penerbit,
-            (int) $b->tahun_terbit,
-            $b->no_class, $b->no_induk, $b->deskripsi_fisik, $b->isbn, $b->lokasi,
-        ]);
+        $baris = Buku::orderBy('id_buku')->cursor()->map(function ($b) {
+            static $no = 0;
 
-        return ExcelExporter::unduh('daftar-buku-'.now()->format('Ymd'), 'Daftar Buku', [
-            'ID', 'Tanggal Masuk', 'Judul', 'Pengarang', 'Kota Terbit', 'Penerbit', 'Tahun',
-            'No Class', 'No Induk', 'Deskripsi Fisik', 'ISBN', 'Lokasi',
+            return [
+                ++$no,
+                $b->judul, $b->pengarang, $b->penerbit, $b->kota_terbit,
+                (int) $b->tahun_terbit ?: '',
+                $b->no_induk, $b->no_class, $b->isbn, $b->deskripsi_fisik, $b->lokasi,
+                $b->tanggal?->format('Y-m-d') ?? '',
+            ];
+        });
+
+        return ExcelExporter::unduh('daftar-buku-'.now()->format('Ymd'), 'Daftar Buku', 'Daftar Buku Ruang Baca FTK', [
+            ['No', 6, 'angka-tengah'], ['Judul Buku', 52], ['Pengarang', 28], ['Penerbit', 26], ['Kota Terbit', 16],
+            ['Tahun', 9, 'angka-tengah'], ['No Induk', 18, 'teks-tengah'], ['No Klasifikasi', 18, 'teks-tengah'],
+            ['ISBN', 20, 'teks-tengah'], ['Deskripsi Fisik', 24], ['Lokasi', 12, 'teks-tengah'], ['Tanggal Masuk', 14, 'tanggal'],
         ], $baris);
     }
 
     private function validasi(Request $request): array
     {
         return $request->validate([
-            'tanggal' => ['required', 'date'],
             'judul' => ['required', 'string', 'max:255'],
             'pengarang' => ['nullable', 'string', 'max:255'],
             'kota_terbit' => ['nullable', 'string', 'max:255'],

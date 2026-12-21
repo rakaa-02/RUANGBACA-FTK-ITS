@@ -25,7 +25,7 @@ class Peminjaman extends Model
 
     protected $fillable = [
         'id_akun', 'id_buku', 'tanggal_pinjam', 'batas_pengembalian',
-        'tanggal_dikembalikan', 'status_peminjaman', 'denda',
+        'tanggal_dikembalikan', 'status_peminjaman', 'denda', 'tanggal_bayar',
     ];
 
     protected function casts(): array
@@ -34,6 +34,7 @@ class Peminjaman extends Model
             'tanggal_pinjam' => 'date',
             'batas_pengembalian' => 'date',
             'tanggal_dikembalikan' => 'date',
+            'tanggal_bayar' => 'date',
             'denda' => 'integer',
         ];
     }
@@ -52,6 +53,35 @@ class Peminjaman extends Model
     public function scopeAktif(Builder $q): Builder
     {
         return $q->where('status_peminjaman', '!=', 'ya');
+    }
+
+    /** Sudah dikembalikan, ada denda, dan belum dibayar. */
+    public function scopeDendaBelumBayar(Builder $q): Builder
+    {
+        return $q->where('status_peminjaman', 'ya')->where('denda', '>', 0)->whereNull('tanggal_bayar');
+    }
+
+    /** Belum dikembalikan dan sudah lewat batas. */
+    public function scopeTerlambat(Builder $q): Builder
+    {
+        return $q->aktif()->where('batas_pengembalian', '<', now()->toDateString());
+    }
+
+    /** Belum dikembalikan, batas kembali dalam $hari hari ke depan (termasuk hari ini). */
+    public function scopeSegera(Builder $q, int $hari = 3): Builder
+    {
+        return $q->aktif()->whereBetween('batas_pengembalian', [now()->toDateString(), now()->addDays($hari)->toDateString()]);
+    }
+
+    public function getSudahBayarAttribute(): bool
+    {
+        return $this->tanggal_bayar !== null;
+    }
+
+    /** Denda sudah pasti (buku sudah kembali), >0, dan belum dibayar. */
+    public function getButuhBayarAttribute(): bool
+    {
+        return $this->sudah_kembali && $this->denda > 0 && ! $this->sudah_bayar;
     }
 
     public function getSudahKembaliAttribute(): bool
@@ -88,6 +118,13 @@ class Peminjaman extends Model
     public function getSisaHariAttribute(): int
     {
         return (int) now()->startOfDay()->diffInDays($this->batas_pengembalian->copy()->startOfDay(), false);
+    }
+
+    public function tandaiBayar(): void
+    {
+        if ($this->butuh_bayar) {
+            $this->update(['tanggal_bayar' => now()->toDateString()]);
+        }
     }
 
     public function tandaiKembali(): void

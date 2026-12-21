@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
 <body>
 <div class="app">
@@ -21,8 +21,7 @@
             <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'dashboard']) Dashboard</a>
             <a href="{{ route('admin.buku.index') }}" class="{{ request()->routeIs('admin.buku.*') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'buku']) Pendataan Buku</a>
             <a href="{{ route('admin.peminjaman.index') }}" class="{{ request()->routeIs('admin.peminjaman.*') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'pinjam']) Peminjaman</a>
-            <a href="{{ route('admin.dipinjam') }}" class="{{ request()->routeIs('admin.dipinjam') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'jam']) Buku Dipinjam</a>
-            <a href="{{ route('admin.peminjam.index') }}" class="{{ request()->routeIs('admin.peminjam.*') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'orang']) Daftar Peminjam</a>
+            <a href="{{ route('admin.dipinjam') }}" class="{{ request()->routeIs('admin.dipinjam*', 'admin.peminjam.*') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'jam']) Buku Dipinjam</a>
             <a href="{{ route('admin.anggota.index') }}" class="{{ request()->routeIs('admin.anggota.*') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'tumpuk']) Akun Mahasiswa</a>
         </nav>
 
@@ -34,9 +33,14 @@
         </div>
     </aside>
 
+    <div class="scrim" data-tutup-menu></div>
+
     <div class="main">
         <header class="topbar">
-            <div>
+            <button type="button" class="menu-btn" aria-label="Buka menu" aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <div class="judul">
                 <h1>@yield('heading')</h1>
                 @hasSection('lead')<p class="sub">@yield('lead')</p>@endif
             </div>
@@ -49,8 +53,11 @@
 
             @yield('content')
         </div>
+
+        @include('partials.footer')
     </div>
 </div>
+<script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}" defer></script>
 @stack('scripts')
 </body>
 </html>

@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
 <body>
 <div class="login-bg">
@@ -50,6 +50,8 @@
 
         <p class="login-foot">Belum punya akun? Hubungi petugas ruang baca.</p>
     </form>
+
+    @include('partials.footer', ['kelas' => 'terang'])
 </div>
 
 <script>

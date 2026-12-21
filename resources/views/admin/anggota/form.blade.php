@@ -13,19 +13,26 @@
         <div class="form-grid">
             <div class="field">
                 <label for="Nickname">Nickname (untuk login)</label>
-                <input class="input" id="Nickname" name="Nickname" value="{{ old('Nickname', $akun->Nickname) }}" required maxlength="50">
+                <input class="input" id="Nickname" name="Nickname" placeholder="Contoh: budi.santoso" value="{{ old('Nickname', $akun->Nickname) }}" required maxlength="50">
                 @error('Nickname')<span class="err">{{ $message }}</span>@enderror
             </div>
 
             <div class="field">
                 <label for="NIM">NIM</label>
-                <input class="input" id="NIM" name="NIM" value="{{ old('NIM', $akun->NIM) }}" required maxlength="20">
+                <input class="input" id="NIM" name="NIM" placeholder="Contoh: 5018231001" value="{{ old('NIM', $akun->NIM) }}" required maxlength="20">
                 @error('NIM')<span class="err">{{ $message }}</span>@enderror
             </div>
 
             <div class="field">
+                <label for="no_telepon">No. Telepon / WhatsApp</label>
+                <input class="input" id="no_telepon" name="no_telepon" type="tel" inputmode="tel" placeholder="Contoh: 081234567890" value="{{ old('no_telepon', $akun->no_telepon) }}" required maxlength="20">
+                <span class="hint">Dipakai petugas untuk mengingatkan pengembalian buku.</span>
+                @error('no_telepon')<span class="err">{{ $message }}</span>@enderror
+            </div>
+
+            <div class="field">
                 <label for="Fakultas">Fakultas / Departemen</label>
-                <input class="input" id="Fakultas" name="Fakultas" list="daftar-fakultas" value="{{ old('Fakultas', $akun->Fakultas) }}" required maxlength="100">
+                <input class="input" id="Fakultas" name="Fakultas" list="daftar-fakultas" placeholder="Contoh: Departemen Teknik Kelautan" value="{{ old('Fakultas', $akun->Fakultas) }}" required maxlength="100">
                 <datalist id="daftar-fakultas">
                     @foreach ($fakultas as $f)<option value="{{ $f }}">@endforeach
                 </datalist>
@@ -34,7 +41,7 @@
 
             <div class="field">
                 <label for="Password">Password {{ $edit ? '(kosongkan bila tidak diubah)' : '' }}</label>
-                <input class="input" id="Password" type="text" name="Password" @required(! $edit) minlength="6" maxlength="100" autocomplete="new-password">
+                <input class="input" id="Password" type="text" name="Password" placeholder="Minimal 6 karakter" @required(! $edit) minlength="6" maxlength="100" autocomplete="new-password">
                 @error('Password')<span class="err">{{ $message }}</span>@enderror
             </div>
         </div>

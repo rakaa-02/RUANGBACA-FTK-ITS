@@ -19,7 +19,7 @@
     </div>
 
     {{-- Satu kartu "Buku Dipinjam": hari ini + kemarin; klik untuk melihat daftarnya --}}
-    <a class="card stat" href="{{ route('admin.dipinjam', ['rentang' => 'hari-ini']) }}">
+    <a class="card stat" href="{{ route('admin.dipinjam', ['tanggal' => now()->toDateString()]) }}">
         <div>
             <small>Buku Dipinjam (Hari Ini)</small>
             <strong>{{ $stats['dipinjam_hari_ini'] }}</strong>
@@ -27,11 +27,11 @@
         </div>
         <span class="ico">@include('partials.icons', ['nama' => 'buku'])</span>
     </a>
-    <a class="card stat" href="{{ route('admin.dipinjam', ['rentang' => 'semua', 'status' => 'belum']) }}">
+    <a class="card stat" href="{{ route('admin.dipinjam', ['status' => 'dipinjam']) }}">
         <div><small>Belum Dikembalikan</small><strong>{{ $stats['belum_kembali'] }}</strong></div>
         <span class="ico amber">@include('partials.icons', ['nama' => 'pinjam'])</span>
     </a>
-    <a class="card stat" href="{{ route('admin.dipinjam', ['rentang' => 'semua', 'status' => 'terlambat']) }}">
+    <a class="card stat" href="{{ route('admin.dipinjam', ['status' => 'terlambat']) }}">
         <div><small>Terlambat</small><strong>{{ $stats['terlambat'] }}</strong></div>
         <span class="ico red">@include('partials.icons', ['nama' => 'awas'])</span>
     </a>

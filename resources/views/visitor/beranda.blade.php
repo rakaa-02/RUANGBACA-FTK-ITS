@@ -57,7 +57,12 @@
                         <td class="nowrap">{{ $p->tanggal_pinjam->translatedFormat('d M Y') }}</td>
                         <td class="nowrap">{{ $p->tanggal_dikembalikan?->translatedFormat('d M Y') ?? '-' }}</td>
                         <td>
-                            @if ($p->denda > 0)<span class="denda">Rp {{ number_format($p->denda, 0, ',', '.') }}</span>@else - @endif
+                            @if ($p->denda > 0)
+                                <span class="denda">Rp {{ number_format($p->denda, 0, ',', '.') }}</span>
+                                @if ($p->sudah_bayar)<span class="badge dikembalikan">Sudah dibayar</span>@else<span class="badge terlambat">Belum dibayar</span>@endif
+                            @else
+                                -
+                            @endif
                         </td>
                     </tr>
                 @endforeach

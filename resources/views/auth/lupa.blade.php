@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
 <body>
 <div class="login-bg">
@@ -21,6 +21,8 @@
             <a class="btn" href="{{ route('login') }}" style="text-decoration:none">Kembali ke halaman masuk</a>
         </div>
     </div>
+
+    @include('partials.footer', ['kelas' => 'terang'])
 </div>
 </body>
 </html>

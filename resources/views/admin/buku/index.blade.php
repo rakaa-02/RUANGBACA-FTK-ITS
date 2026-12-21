@@ -34,7 +34,8 @@
                     <td>
                         <div class="aksi">
                             <a class="btn sm warn" href="{{ route('admin.buku.edit', $b) }}">Edit</a>
-                            <form method="POST" action="{{ route('admin.buku.destroy', $b) }}" onsubmit="return confirm('Hapus buku ini?')">
+                            <form method="POST" action="{{ route('admin.buku.destroy', $b) }}" data-konfirmasi="Buku &quot;{{ \Illuminate\Support\Str::limit($b->judul, 60) }}&quot; akan dihapus permanen."
+                                  data-konfirmasi-judul="Hapus buku?" data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-gaya="danger">
                                 @csrf @method('DELETE')
                                 <button class="btn sm danger" type="submit">Hapus</button>
                             </form>

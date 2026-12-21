@@ -63,6 +63,17 @@ class PeminjamanController extends Controller
         return back()->with('sukses', 'Buku ditandai sudah dikembalikan.');
     }
 
+    public function bayar(Peminjaman $peminjaman): RedirectResponse
+    {
+        if (! $peminjaman->butuh_bayar) {
+            return back()->with('galat', 'Denda ini tidak perlu dibayar atau sudah dibayar.');
+        }
+
+        $peminjaman->tandaiBayar();
+
+        return back()->with('sukses', 'Denda Rp '.number_format($peminjaman->denda, 0, ',', '.').' ditandai sudah dibayar.');
+    }
+
     public function destroy(Peminjaman $peminjaman): RedirectResponse
     {
         $peminjaman->delete();

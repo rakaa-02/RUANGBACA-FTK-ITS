@@ -3,91 +3,159 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Akun;
 use App\Models\Peminjaman;
-use Carbon\Carbon;
+use App\Services\ExcelExporter;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * "Buku yang dipinjam": lihat peminjaman berdasarkan tanggal pinjam
- * (hari ini, kemarin, 7/30 hari terakhir, semua, atau satu tanggal pilihan).
+ * Halaman "Buku Dipinjam": semua peminjaman, dalam dua tampilan
+ *  - daftar    : satu baris per peminjaman
+ *  - mahasiswa : satu baris per mahasiswa, berisi buku yang dibawanya
+ * Filter: status, satu tanggal pinjam (opsional), kata kunci. Ada juga Export Excel.
  */
 class DipinjamController extends Controller
 {
-    public const RENTANG = [
-        'hari-ini' => 'Hari ini',
-        'kemarin' => 'Kemarin',
-        '7-hari' => '7 hari terakhir',
-        '30-hari' => '30 hari terakhir',
+    public const STATUS = [
         'semua' => 'Semua',
-        'tanggal' => 'Pilih tanggal',
+        'dipinjam' => 'Sedang dipinjam',
+        'segera' => 'Segera jatuh tempo',
+        'terlambat' => 'Terlambat',
+        'denda' => 'Denda belum dibayar',
+        'kembali' => 'Sudah dikembalikan',
     ];
 
     public function index(Request $request): View
     {
-        $request->validate([
-            'rentang' => ['nullable', 'in:'.implode(',', array_keys(self::RENTANG))],
-            'status' => ['nullable', 'in:semua,belum,terlambat,kembali'],
-            'tanggal' => ['nullable', 'date'],
-        ]);
+        [$status, $tanggal, $q, $tampil] = $this->masukan($request);
 
-        $rentang = $request->query('rentang', 'hari-ini');
-        $status = $request->query('status', 'semua');
-        $hariIni = now()->startOfDay();
-
-        [$dari, $sampai] = $this->tanggal($rentang, $request, $hariIni);
-
-        $dasar = fn () => Peminjaman::query()
-            ->when($dari, fn ($q) => $q->where('tanggal_pinjam', '>=', $dari))
-            ->when($sampai, fn ($q) => $q->where('tanggal_pinjam', '<=', $sampai));
+        // ringkasan (mengikuti filter tanggal saja)
+        $dasar = fn () => Peminjaman::query()->when($tanggal, fn ($w) => $w->where('tanggal_pinjam', $tanggal));
+        $hariIni = now()->toDateString();
 
         $ringkas = [
             'total' => $dasar()->count(),
-            'belum' => $dasar()->aktif()->count(),
-            'terlambat' => $dasar()->aktif()->where('batas_pengembalian', '<', $hariIni->toDateString())->count(),
+            'dipinjam' => $dasar()->aktif()->count(),
+            'terlambat' => $dasar()->terlambat()->count(),
+            // denda buku yang sudah kembali + denda berjalan buku yang masih terlambat
+            'denda' => (int) $dasar()->dendaBelumBayar()->sum('denda')
+                + (int) $dasar()->terlambat()->selectRaw('COALESCE(SUM(DATEDIFF(?, batas_pengembalian)), 0) as hari', [$hariIni])->value('hari') * Peminjaman::DENDA_PER_HARI,
         ];
 
-        $daftar = $dasar()
-            ->with(['akun', 'buku'])
-            ->when($status === 'belum', fn ($q) => $q->aktif())
-            ->when($status === 'terlambat', fn ($q) => $q->aktif()->where('batas_pengembalian', '<', $hariIni->toDateString()))
-            ->when($status === 'kembali', fn ($q) => $q->where('status_peminjaman', 'ya'))
-            ->orderByDesc('tanggal_pinjam')->orderByDesc('id_peminjaman')
-            ->paginate(15)
-            ->withQueryString();
+        // jumlah di tiap chip status
+        $jumlah = [];
+        foreach (array_keys(self::STATUS) as $kode) {
+            $kueri = $dasar()->tap(fn ($w) => $this->saringStatus($w, $kode));
+            // tab daftar menghitung peminjaman; tab mahasiswa menghitung orangnya
+            $jumlah[$kode] = $tampil === 'mahasiswa' ? $kueri->distinct()->count('id_akun') : $kueri->count();
+        }
 
-        // jumlah pada chip cepat
-        $chip = [
-            'hari-ini' => Peminjaman::where('tanggal_pinjam', $hariIni->toDateString())->count(),
-            'kemarin' => Peminjaman::where('tanggal_pinjam', $hariIni->copy()->subDay()->toDateString())->count(),
-            '7-hari' => Peminjaman::where('tanggal_pinjam', '>=', $hariIni->copy()->subDays(6)->toDateString())->count(),
-        ];
+        $data = ['status' => $status, 'tanggal' => $tanggal, 'q' => $q, 'tampil' => $tampil,
+            'ringkas' => $ringkas, 'jumlah' => $jumlah, 'labelStatus' => self::STATUS];
 
-        return view('admin.peminjaman.dipinjam', [
-            'daftar' => $daftar,
-            'ringkas' => $ringkas,
-            'rentang' => $rentang,
-            'status' => $status,
-            'dari' => $dari,
-            'sampai' => $sampai,
-            'chip' => $chip,
-            'labelRentang' => self::RENTANG,
-        ]);
+        if ($tampil === 'mahasiswa') {
+            $saring = fn ($w) => $this->saringStatus($w->when($tanggal, fn ($x) => $x->where('tanggal_pinjam', $tanggal)), $status);
+
+            $data['mahasiswa'] = Akun::cari($q)
+                ->whereHas('peminjaman', $saring)
+                ->withCount([
+                    'peminjaman as aktif_count' => fn ($w) => $w->aktif(),
+                    'peminjaman as terlambat_count' => fn ($w) => $w->terlambat(),
+                    'peminjaman as total_count',
+                ])
+                ->withSum(['peminjaman as denda_menunggu' => fn ($w) => $w->dendaBelumBayar()], 'denda')
+                ->with(['peminjaman' => fn ($w) => $saring($w)->with('buku:id_buku,judul,no_induk')
+                    ->orderBy('batas_pengembalian')])
+                ->orderByDesc('aktif_count')->orderBy('Nickname')
+                ->paginate(10)->withQueryString();
+        } else {
+            $data['daftar'] = $this->kueriDaftar($status, $tanggal, $q)
+                ->with(['akun', 'buku'])
+                ->orderByDesc('tanggal_pinjam')->orderByDesc('id_peminjaman')
+                ->paginate(15)->withQueryString();
+        }
+
+        return view('admin.peminjaman.dipinjam', $data);
     }
 
-    /** @return array{0: ?string, 1: ?string} */
-    private function tanggal(string $rentang, Request $request, Carbon $hariIni): array
+    public function export(Request $request): BinaryFileResponse
     {
-        return match ($rentang) {
-            'hari-ini' => [$hariIni->toDateString(), $hariIni->toDateString()],
-            'kemarin' => [$hariIni->copy()->subDay()->toDateString(), $hariIni->copy()->subDay()->toDateString()],
-            '7-hari' => [$hariIni->copy()->subDays(6)->toDateString(), $hariIni->toDateString()],
-            '30-hari' => [$hariIni->copy()->subDays(29)->toDateString(), $hariIni->toDateString()],
-            'tanggal' => [
-                $request->query('tanggal') ?: $hariIni->toDateString(),
-                $request->query('tanggal') ?: $hariIni->toDateString(),
-            ],
-            default => [null, null], // semua
+        [$status, $tanggal, $q] = $this->masukan($request);
+
+        $baris = $this->kueriDaftar($status, $tanggal, $q)
+            ->with(['akun', 'buku'])
+            ->orderByDesc('tanggal_pinjam')->orderByDesc('id_peminjaman')
+            ->cursor()
+            ->map(function (Peminjaman $p, $i) {
+                static $no = 0;
+
+                return [
+                    ++$no,
+                    $p->akun->Nickname, $p->akun->NIM, $p->akun->Fakultas, $p->akun->no_telepon ?? '',
+                    $p->buku->judul, $p->buku->no_induk, $p->buku->lokasi,
+                    $p->tanggal_pinjam->format('Y-m-d'),
+                    $p->batas_pengembalian->format('Y-m-d'),
+                    $p->tanggal_dikembalikan?->format('Y-m-d') ?? '',
+                    ucfirst($p->label),
+                    $p->denda_tampil,
+                    $p->denda_tampil <= 0 ? '' : ($p->sudah_bayar ? 'Lunas' : ($p->sudah_kembali ? 'Belum dibayar' : 'Berjalan')),
+                ];
+            });
+
+        $judul = 'Data Peminjaman Buku — '.self::STATUS[$status]
+            .($tanggal ? ' — tanggal pinjam '.$tanggal : '');
+
+        return ExcelExporter::unduh('peminjaman-'.now()->format('Ymd'), 'Peminjaman', $judul, [
+            ['No', 6, 'angka-tengah'], ['Nickname', 22], ['NIM', 16, 'teks-tengah'], ['Fakultas', 30], ['No. Telepon', 16, 'teks-tengah'],
+            ['Judul Buku', 48], ['No Induk', 16, 'teks-tengah'], ['Lokasi', 12, 'teks-tengah'],
+            ['Tgl Pinjam', 13, 'tanggal'], ['Batas Kembali', 13, 'tanggal'], ['Tgl Dikembalikan', 15, 'tanggal'],
+            ['Status', 14, 'teks-tengah'], ['Denda (Rp)', 14, 'rupiah'], ['Status Denda', 15, 'teks-tengah'],
+        ], $baris);
+    }
+
+    /** @return array{0:string,1:?string,2:?string,3:string} */
+    private function masukan(Request $request): array
+    {
+        $request->validate([
+            'status' => ['nullable', 'in:'.implode(',', array_keys(self::STATUS))],
+            'tampil' => ['nullable', 'in:daftar,mahasiswa'],
+            'tanggal' => ['nullable', 'date'],
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $tampil = $request->query('tampil', 'daftar');
+
+        return [
+            // tab Per Mahasiswa membuka dengan mahasiswa yang SEDANG meminjam; tab daftar menampilkan semua
+            $request->query('status', $tampil === 'mahasiswa' ? 'dipinjam' : 'semua'),
+            $request->query('tanggal') ?: null,
+            $request->query('q') ?: null,
+            $tampil,
+        ];
+    }
+
+    private function kueriDaftar(string $status, ?string $tanggal, ?string $q): Builder
+    {
+        return $this->saringStatus(Peminjaman::query(), $status)
+            ->when($tanggal, fn ($w) => $w->where('tanggal_pinjam', $tanggal))
+            ->when($q, fn ($w) => $w->where(fn ($x) => $x
+                ->whereHas('akun', fn ($a) => $a->cari($q))
+                ->orWhereHas('buku', fn ($b) => $b->cari($q))));
+    }
+
+    /** @param Builder|\Illuminate\Database\Eloquent\Relations\Relation $w */
+    private function saringStatus($w, string $status)
+    {
+        return match ($status) {
+            'dipinjam' => $w->aktif(),
+            'segera' => $w->segera(),
+            'terlambat' => $w->terlambat(),
+            'denda' => $w->dendaBelumBayar(),
+            'kembali' => $w->where('status_peminjaman', 'ya'),
+            default => $w,
         };
     }
 }
