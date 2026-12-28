@@ -58,14 +58,14 @@ document.addEventListener('DOMContentLoaded', function () {
     if (masuk && masuk.showModal) {
         var pilihTab = function (nama) {
             masuk.querySelectorAll('[data-tab-ke]').forEach(function (t) {
-                var aktif = t.getAttribute('data-tab-ke') === nama;
-                t.setAttribute('aria-selected', aktif ? 'true' : 'false');
-                document.getElementById('panel-' + t.getAttribute('data-tab-ke')).hidden = !aktif;
+                t.setAttribute('aria-selected', t.getAttribute('data-tab-ke') === nama ? 'true' : 'false');
             });
+            ['masuk', 'daftar', 'lupa'].forEach(function (p) { document.getElementById('panel-' + p).hidden = p !== nama; });
+            masuk.querySelector('.masuk-tab').hidden = nama === 'lupa'; // "Lupa kata sandi" bukan tab
             masuk.setAttribute('data-tab', nama);
         };
         var fokus = function () {
-            var el = document.querySelector('#panel-' + masuk.getAttribute('data-tab') + ' input:not([type=hidden]):not([tabindex])');
+            var el = document.querySelector('#panel-' + masuk.getAttribute('data-tab') + ' :is([data-fokus], input:not([type=hidden]):not([tabindex]))');
             if (el) el.focus();
         };
         var bukaMasuk = function () { if (!masuk.open) masuk.showModal(); fokus(); };
@@ -76,6 +76,12 @@ document.addEventListener('DOMContentLoaded', function () {
         masuk.querySelectorAll('[data-tab-ke]').forEach(function (t) {
             t.addEventListener('click', function () { pilihTab(t.getAttribute('data-tab-ke')); fokus(); });
         });
+        // pindah tampilan di dalam modal tanpa memuat halaman
+        masuk.querySelectorAll('[data-ke]').forEach(function (a) {
+            a.addEventListener('click', function (e) { e.preventDefault(); pilihTab(a.getAttribute('data-ke')); fokus(); });
+        });
+        // dibuka lagi lewat tombol "Masuk": mulai dari form masuk, bukan dari "Lupa kata sandi"
+        masuk.addEventListener('close', function () { if (masuk.getAttribute('data-tab') === 'lupa') pilihTab('masuk'); });
         masuk.querySelector('[data-tutup-masuk]').addEventListener('click', function () { masuk.close(); });
         // klik di luar: tombol ditekan DAN dilepas di latar (menyeret teks keluar tidak menutup)
         var mulaiDiLatar = false;
@@ -153,6 +159,32 @@ document.addEventListener('DOMContentLoaded', function () {
             tb.setAttribute('aria-label', lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
         });
     });
+
+    // navbar publik: hamburger dan menu turun
+    var nav = document.getElementById('vmenu'), burger = document.querySelector('.vhamburger');
+    if (nav && burger) {
+        var tutupTurun = function (kecuali) {
+            nav.querySelectorAll('.turun > button').forEach(function (b) {
+                if (b !== kecuali) b.setAttribute('aria-expanded', 'false');
+            });
+        };
+        var aturMenu = function (buka) {
+            nav.classList.toggle('buka', buka);
+            burger.setAttribute('aria-expanded', buka ? 'true' : 'false');
+            if (!buka) tutupTurun();
+        };
+        burger.addEventListener('click', function () { aturMenu(!nav.classList.contains('buka')); });
+        nav.querySelectorAll('.turun > button').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var buka = b.getAttribute('aria-expanded') !== 'true';
+                tutupTurun(b);
+                b.setAttribute('aria-expanded', buka ? 'true' : 'false');
+            });
+        });
+        nav.addEventListener('click', function (e) { if (e.target.closest('a')) aturMenu(false); });
+        document.addEventListener('click', function (e) { if (!e.target.closest('.vbar')) aturMenu(false); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') aturMenu(false); });
+    }
 
     // kerangka loading katalog saat mencari atau pindah halaman
     var katalog = document.getElementById('katalog'), pola = document.getElementById('kerangka-katalog');

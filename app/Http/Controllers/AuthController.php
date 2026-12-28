@@ -124,9 +124,11 @@ class AuthController extends Controller
         return $this->masukkan($request, $akun);
     }
 
-    public function lupaPassword(): View
+    /** Tidak ada halaman tersendiri: alamat lama membuka beranda dengan modal "Lupa Kata Sandi". */
+    public function lupaPassword(Request $request): RedirectResponse
     {
-        return view('auth.lupa');
+        return $this->pulangBilaSudahMasuk($request)
+            ?? redirect()->route('beranda', ['masuk' => 1, 'tab' => 'lupa']);
     }
 
     // ── Petugas ───────────────────────────────────────────────────────

@@ -8,7 +8,8 @@ use App\Http\Middleware\PeranMiddleware;
 use Illuminate\Support\Facades\Route;
 
 // ── Publik: beranda, katalog, detail buku (tanpa login) ─────────────
-Route::get('/', [KatalogController::class, 'index'])->name('beranda');
+Route::get('/', [KatalogController::class, 'beranda'])->name('beranda');
+Route::get('/katalog', [KatalogController::class, 'index'])->name('katalog');
 Route::get('/buku/{buku}', [KatalogController::class, 'show'])->whereNumber('buku')->name('buku.show');
 
 // Anggota masuk lewat modal. GET /login hanya mengarahkan ke beranda dengan modal terbuka.

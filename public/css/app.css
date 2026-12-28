@@ -545,3 +545,91 @@ dialog.masuk::backdrop { backdrop-filter: none; }
   .vbar-brand b { display: none; }
   .vbar-in:not(:has(form)) .vbar-brand b { display: inline; }
 }
+
+/* ── Navbar publik (lengket) ──────────────────────────────── */
+html { scroll-behavior: smooth; }
+.vbar { position: sticky; top: 0; z-index: 30; box-shadow: 0 1px 4px rgba(15,27,61,.18); }
+.vbar-in { position: relative; max-width: 1140px; min-height: 68px; padding-block: 10px; gap: 16px; flex-wrap: nowrap; }
+.vbar-brand { flex: none; gap: 10px; }
+.vbar .vbar-brand img { height: 42px; width: auto; border-radius: 0; background: none; flex: none; }
+.vbar .vbar-brand img.logo-its { background: #fff; padding: 4px 6px; border-radius: 6px; }
+.pemisah { width: 1px; height: 32px; background: rgba(255,255,255,.4); }
+.vbar .vbar-brand b { display: inline; white-space: nowrap; }
+.vmenu { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.vmenu > a, .turun > button { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: #fff; font: 600 14px var(--font); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .2s; }
+.vmenu > a:hover, .turun > button:hover, .vmenu > a.on { background: rgba(255,255,255,.14); }
+.vmenu .turun > button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 8px; font: 600 14px var(--font); white-space: nowrap; cursor: pointer; }
+.vmenu .turun > button:focus-visible { outline: 3px solid #fff; }
+.turun { position: relative; }
+.panah { width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.turun-isi { position: absolute; left: 0; top: calc(100% + 6px); min-width: 210px; padding: 6px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px rgba(15,27,61,.16); display: none; }
+.turun > button[aria-expanded="true"] + .turun-isi { display: block; }
+.turun-isi a { display: block; padding: 9px 12px; border-radius: 6px; color: var(--text); text-decoration: none; font-size: 14px; }
+.turun-isi a:hover { background: var(--sky-soft); }
+.turun-isi :focus-visible { outline-color: var(--sky); }
+.vaksi { display: flex; align-items: center; gap: 8px; flex: none; }
+.vbar .vaksi .vhamburger { all: unset; box-sizing: border-box; display: none; width: 40px; height: 40px; border-radius: 8px; place-items: center; cursor: pointer; }
+.vbar .vaksi .vhamburger svg { width: 24px; height: 24px; }
+.vbar .vaksi .vhamburger:focus-visible { outline: 3px solid #fff; }
+
+/* ── Beranda: bagian berselang-seling ─────────────────────── */
+.kolom .penuh { flex: 1; }
+.beranda .bagian { padding: 36px 0; background: var(--bg); scroll-margin-top: 68px; }
+.beranda > .bagian:nth-child(even) { background: #fff; }
+.beranda .bagian:first-child { padding: 24px 0 28px; }
+.beranda .isi { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+.beranda .isi.sempit { max-width: 800px; }
+.beranda .hello.ringkas { margin: 0; }
+.beranda h2 { font-size: 20px; margin-bottom: 16px; }
+.judul-bagian { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.layanan { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
+.layanan li { display: flex; gap: 14px; align-items: flex-start; }
+.layanan h3 { font-size: 15.5px; margin-bottom: 2px; }
+.layanan p, .bertanggal p { margin: 0; color: var(--muted); font-size: 14px; }
+.kolom-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px; }
+.bertanggal { list-style: none; margin: 0; padding: 0; }
+.bertanggal li { display: flex; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.bertanggal time { flex: 0 0 68px; text-align: center; color: var(--navy); font-size: 12.5px; }
+.bertanggal time b { display: block; font-size: 24px; line-height: 1.1; }
+.bertanggal h3 { font-size: 15px; }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq summary { cursor: pointer; padding: 14px 32px 14px 2px; font-weight: 600; list-style: none; position: relative; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ''; position: absolute; right: 8px; top: 20px; width: 7px; height: 7px; border: solid var(--navy); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+.faq details[open] summary::after { transform: rotate(225deg); }
+.faq details > :not(summary) { margin: 0 0 14px; }
+.faq ol { padding-left: 20px; }
+.alamat { margin: 0 0 14px; white-space: pre-line; }
+.peta { width: 100%; height: 320px; border: 1px solid var(--line); border-radius: 10px; }
+
+@media (max-width: 960px) {
+  .vbar-in { gap: 8px; min-height: 62px; padding-inline: 12px; }
+  .vbar .vbar-brand img { height: 36px; }
+  .vaksi { margin-left: auto; }
+  .vbar .vaksi .vhamburger { display: grid; }
+  .vmenu { display: none; position: absolute; left: 0; right: 0; top: 100%; flex-direction: column; align-items: stretch; padding: 8px 12px 14px; background: var(--navy); border-top: 1px solid rgba(255,255,255,.14); max-height: calc(100dvh - 62px); overflow-y: auto; box-shadow: 0 12px 24px rgba(15,27,61,.25); }
+  .vmenu.buka { display: flex; }
+  .turun-isi { position: static; background: none; border: 0; box-shadow: none; padding: 0 0 0 14px; }
+  .turun-isi a { color: #dbe6ff; }
+  .turun-isi a:hover { background: rgba(255,255,255,.1); }
+  .beranda .bagian { padding: 26px 0; scroll-margin-top: 62px; }
+  .beranda .isi { padding: 0 14px; }
+}
+@media (max-width: 420px) {
+  .vbar .vbar-brand b { font-size: 13px; white-space: normal; line-height: 1.2; max-width: 76px; }
+  .vbar .vbar-brand { gap: 7px; }
+  .pemisah { height: 28px; }
+}
+/* HP sangat sempit: logo tetap utuh, tulisan disembunyikan bila ada dua logo */
+@media (max-width: 360px) {
+  .vbar .vbar-brand:has(.logo-its) b { display: none; }
+  .vbar .vbar-brand img { height: 32px; }
+  .vbar .vbar-brand img.logo-its { padding: 3px 4px; }
+}
+
+/* Tampilan "Lupa Kata Sandi" di dalam modal */
+.masuk .masuk-tab[hidden] { display: none; }
+.masuk h3 { font-size: 16px; }
+.masuk h3:focus { outline: none; }
+.masuk #panel-lupa p { margin: 0; color: var(--muted); }
+.masuk .kembali { align-self: center; font-weight: 600; font-size: 14px; }

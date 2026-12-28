@@ -10,31 +10,13 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
 </head>
 <body class="kolom">
-<header class="vbar">
-    <div class="vbar-in">
-        <a class="vbar-brand" href="{{ route('beranda') }}" aria-label="Beranda Ruang Baca FTK">
-            <img src="{{ asset('img/logo.svg') }}" alt="">
-            <b>Ruang Baca FTK</b>
-        </a>
-        <span class="sp"></span>
-        @if (session('peran') === 'visitor')
-            <a class="vbar-link" href="{{ route('visitor.beranda') }}">Peminjaman Saya</a>
-            <span class="nama">{{ session('nama') }}</span>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit">Keluar</button>
-            </form>
-        @elseif (session('peran'))
-            <a class="vbar-link" href="{{ route(\App\Http\Middleware\PeranMiddleware::dashboard(session('peran'))) }}">Dashboard</a>
-        @else
-            <a class="vbar-link" href="{{ request()->fullUrlWithQuery(['masuk' => 1]) }}" data-buka-masuk>Masuk</a>
-        @endif
-    </div>
-</header>
+@include('partials.navbar')
 
-<div class="vwrap">
-    @yield('content')
-</div>
+@hasSection('penuh')
+    <main class="penuh">@yield('penuh')</main>
+@else
+    <main class="vwrap">@yield('content')</main>
+@endif
 
 @include('partials.footer')
 @unless (session('peran'))

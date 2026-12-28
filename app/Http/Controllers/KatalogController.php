@@ -13,18 +13,32 @@ use Illuminate\View\View;
 /** Beranda, katalog, dan detail buku untuk umum; pengajuan pinjam untuk anggota yang sudah masuk. */
 class KatalogController extends Controller
 {
+    /** Beranda: banner, layanan, koleksi terbaru, info, FAQ, lokasi. */
+    public function beranda(Request $request): View|RedirectResponse
+    {
+        // tautan lama /?q=... dan /?page=... diteruskan ke halaman Katalog
+        if ($request->hasAny(['q', 'page'])) {
+            return redirect()->route('katalog', $request->only('q', 'page'));
+        }
+
+        return view('publik.beranda', ['terbaru' => $this->daftarBuku()->limit(6)->get()]);
+    }
+
     public function index(Request $request): View
     {
         $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $q = $request->query('q');
 
-        $buku = Buku::cari($q)
-            ->withExists(['peminjaman as ditahan' => fn ($w) => $w->menahan()])
-            ->orderByDesc('id_buku')
-            ->paginate(12)
-            ->withQueryString();
+        $buku = $this->daftarBuku()->cari($q)->paginate(12)->withQueryString();
 
-        return view('publik.beranda', compact('buku', 'q'));
+        return view('publik.katalog', compact('buku', 'q'));
+    }
+
+    private function daftarBuku()
+    {
+        return Buku::query()
+            ->withExists(['peminjaman as ditahan' => fn ($w) => $w->menahan()])
+            ->orderByDesc('id_buku');
     }
 
     public function show(Request $request, Buku $buku): View

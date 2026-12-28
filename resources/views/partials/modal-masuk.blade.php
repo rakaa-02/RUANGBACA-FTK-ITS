@@ -1,7 +1,8 @@
 {{-- Modal masuk & daftar anggota. $bukuDipilih diisi dari halaman detail buku. --}}
 @php
     $bukuDipilih = ($buku ?? null) instanceof \App\Models\Buku ? $buku : null;
-    $tab = old('_form', request('tab')) === 'daftar' ? 'daftar' : 'masuk';
+    $tab = old('_form', request('tab'));
+    $tab = in_array($tab, ['daftar', 'lupa'], true) ? $tab : 'masuk';
     $bukaModal = request()->boolean('masuk') || in_array(old('_form'), ['masuk', 'daftar'], true);
 @endphp
 <dialog id="modal-masuk" class="masuk" aria-labelledby="masuk-judul" data-tab="{{ $tab }}" @if ($bukaModal) data-buka @endif>
@@ -13,7 +14,7 @@
             <p class="sub">Untuk meminjam <b>{{ \Illuminate\Support\Str::limit($bukuDipilih->judul_tampil, 80) }}</b></p>
         @endif
 
-        <div class="masuk-tab" role="tablist">
+        <div class="masuk-tab" role="tablist" @if ($tab === 'lupa') hidden @endif>
             @foreach (['masuk' => 'Masuk', 'daftar' => 'Daftar'] as $kode => $label)
                 <button type="button" role="tab" id="tab-{{ $kode }}" data-tab-ke="{{ $kode }}" aria-controls="panel-{{ $kode }}"
                         aria-selected="{{ $tab === $kode ? 'true' : 'false' }}">{{ $label }}</button>
@@ -30,9 +31,15 @@
             @include('partials.isian', ['form' => 'masuk', 'nama' => 'username', 'label' => 'NIM / Username', 'auto' => 'username'])
             @include('partials.isian', ['form' => 'masuk', 'nama' => 'password', 'label' => 'Kata sandi', 'tipe' => 'password', 'auto' => 'current-password'])
 
-            <div class="login-row"><span></span><a href="{{ route('lupa') }}">Lupa kata sandi?</a></div>
+            <div class="login-row"><span></span><a href="{{ route('lupa') }}" data-ke="lupa">Lupa kata sandi?</a></div>
             <button class="btn sky" type="submit" data-label-proses="Memproses…">Masuk</button>
         </form>
+
+        <div id="panel-lupa" class="stack" @if ($tab !== 'lupa') hidden @endif>
+            <h3 tabindex="-1" data-fokus>Lupa Kata Sandi</h3>
+            <p>Kata sandi diatur ulang oleh petugas ruang baca. Temui petugas dengan membawa kartu mahasiswa, lalu masuk dengan kata sandi yang baru.</p>
+            <a class="kembali" href="{{ request()->fullUrlWithQuery(['masuk' => 1, 'tab' => 'masuk']) }}" data-ke="masuk">Kembali ke Masuk</a>
+        </div>
 
         <form id="panel-daftar" role="tabpanel" aria-labelledby="tab-daftar" class="stack" method="POST"
               action="{{ route('daftar.proses') }}" data-ajax novalidate @if ($tab !== 'daftar') hidden @endif>
