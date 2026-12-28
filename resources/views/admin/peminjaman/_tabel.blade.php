@@ -21,8 +21,8 @@
                 </td>
                 <td>
                     <dl class="tgl">
-                        <dt>Pinjam</dt><dd>{{ $p->tanggal_pinjam->format('d-m-Y') }}</dd>
-                        <dt>Batas</dt><dd>{{ $p->batas_pengembalian->format('d-m-Y') }}</dd>
+                        <dt>Pinjam</dt><dd>{{ $p->tanggal_pinjam?->format('d-m-Y') ?? '-' }}</dd>
+                        <dt>Batas</dt><dd>{{ $p->batas_pengembalian?->format('d-m-Y') ?? '-' }}</dd>
                         <dt>Kembali</dt><dd>{{ $p->tanggal_dikembalikan?->format('d-m-Y') ?? '-' }}</dd>
                     </dl>
                 </td>

@@ -42,27 +42,145 @@ document.addEventListener('DOMContentLoaded', function () {
         modal.classList.add('buka');
         (gaya === 'danger' ? tbBatal : tbYa).focus();
     }, true);
-    tbYa.addEventListener('click', function () { var f = formAktif; tutupModal(); if (f) f.submit(); });
+    tbYa.addEventListener('click', function () {
+        var f = formAktif;
+        tutupModal();
+        if (!f) return;
+        f.querySelectorAll('button[type=submit]').forEach(function (b) { b.disabled = true; }); // cegah kirim ganda
+        f.submit();
+    });
     tbBatal.addEventListener('click', tutupModal);
     modal.addEventListener('click', function (e) { if (e.target === modal) tutupModal(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupModal(); });
 
-    // Modal masuk anggota (<dialog>: fokus terkunci, latar tidak bisa diklik, Esc menutup)
+    // Modal masuk & daftar (<dialog>: fokus terkunci, Esc menutup)
     var masuk = document.getElementById('modal-masuk');
     if (masuk && masuk.showModal) {
-        var bukaMasuk = function () { if (!masuk.open) masuk.showModal(); };
+        var pilihTab = function (nama) {
+            masuk.querySelectorAll('[data-tab-ke]').forEach(function (t) {
+                var aktif = t.getAttribute('data-tab-ke') === nama;
+                t.setAttribute('aria-selected', aktif ? 'true' : 'false');
+                document.getElementById('panel-' + t.getAttribute('data-tab-ke')).hidden = !aktif;
+            });
+            masuk.setAttribute('data-tab', nama);
+        };
+        var fokus = function () {
+            var el = document.querySelector('#panel-' + masuk.getAttribute('data-tab') + ' input:not([type=hidden]):not([tabindex])');
+            if (el) el.focus();
+        };
+        var bukaMasuk = function () { if (!masuk.open) masuk.showModal(); fokus(); };
+
         document.querySelectorAll('[data-buka-masuk]').forEach(function (el) {
             el.addEventListener('click', function (e) { e.preventDefault(); bukaMasuk(); });
         });
+        masuk.querySelectorAll('[data-tab-ke]').forEach(function (t) {
+            t.addEventListener('click', function () { pilihTab(t.getAttribute('data-tab-ke')); fokus(); });
+        });
         masuk.querySelector('[data-tutup-masuk]').addEventListener('click', function () { masuk.close(); });
-        masuk.addEventListener('click', function (e) { if (e.target === masuk) masuk.close(); });
+        // klik di luar: tombol ditekan DAN dilepas di latar (menyeret teks keluar tidak menutup)
+        var mulaiDiLatar = false;
+        masuk.addEventListener('mousedown', function (e) { mulaiDiLatar = e.target === masuk; });
+        masuk.addEventListener('click', function (e) { if (mulaiDiLatar && e.target === masuk) masuk.close(); });
         if (masuk.hasAttribute('data-buka')) bukaMasuk();
+
+        masuk.querySelectorAll('form[data-ajax]').forEach(function (form) {
+            var tombol = form.querySelector('[type=submit]'), label = tombol.textContent;
+            var umum = form.querySelector('[data-galat]');
+            var proses = function (ya) {
+                form.dataset.sibuk = ya ? '1' : '';
+                tombol.disabled = ya;
+                tombol.textContent = ya ? tombol.getAttribute('data-label-proses') : label;
+            };
+            var galat = function (pesan) { umum.textContent = pesan; umum.hidden = false; };
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                if (form.dataset.sibuk) return;
+                proses(true);
+                umum.hidden = true;
+                form.querySelectorAll('[data-err]').forEach(function (s) { s.textContent = ''; });
+                form.querySelectorAll('[aria-invalid]').forEach(function (i) { i.removeAttribute('aria-invalid'); });
+
+                fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+                    .then(function (res) {
+                        return res.json().catch(function () { return {}; }).then(function (data) {
+                            if (res.ok) {
+                                if (data.redirect) { window.location.assign(data.redirect); return; }
+                                var url = new URL(window.location.href);
+                                url.searchParams.delete('masuk'); url.searchParams.delete('tab'); url.hash = '';
+                                window.location.replace(url.toString());
+                                return;
+                            }
+                            proses(false);
+                            if (res.status === 422 && data.errors) {
+                                var pertama = null;
+                                Object.keys(data.errors).forEach(function (nama) {
+                                    var slot = form.querySelector('[data-err="' + nama + '"]');
+                                    if (!slot) { galat(data.errors[nama][0]); return; }
+                                    slot.textContent = data.errors[nama][0];
+                                    var isian = form.elements[nama];
+                                    isian.setAttribute('aria-invalid', 'true');
+                                    pertama = pertama || isian;
+                                });
+                                // "konfirmasi tidak sama" tampil di kolom Ulangi kata sandi
+                                var a = form.querySelector('[data-err="Password"]'), b = form.querySelector('[data-err="Password_confirmation"]');
+                                if (a && b && a.textContent.indexOf('Konfirmasi') === 0) {
+                                    b.textContent = a.textContent; a.textContent = '';
+                                    form.elements.Password.removeAttribute('aria-invalid');
+                                    form.elements.Password_confirmation.setAttribute('aria-invalid', 'true');
+                                    pertama = form.elements.Password_confirmation;
+                                }
+                                if (pertama) pertama.focus();
+                            } else if (res.status === 429) {
+                                galat('Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.');
+                            } else if (res.status === 419) {
+                                galat('Halaman sudah kedaluwarsa. Muat ulang halaman lalu coba lagi.');
+                            } else {
+                                galat('Terjadi kesalahan di server. Coba lagi.');
+                            }
+                        });
+                    })
+                    .catch(function () { proses(false); galat('Tidak bisa terhubung ke server. Periksa koneksi Anda.'); });
+            });
+        });
     }
-    document.querySelectorAll('[data-lihat]').forEach(function (cek) {
-        cek.addEventListener('change', function () {
-            document.getElementById(cek.getAttribute('data-lihat')).type = cek.checked ? 'text' : 'password';
+    document.querySelectorAll('[data-lihat]').forEach(function (tb) {
+        tb.addEventListener('click', function () {
+            var isian = document.getElementById(tb.getAttribute('data-lihat'));
+            var lihat = isian.type === 'password';
+            isian.type = lihat ? 'text' : 'password';
+            tb.setAttribute('aria-pressed', lihat ? 'true' : 'false');
+            tb.setAttribute('aria-label', lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
         });
     });
+
+    // kerangka loading katalog saat mencari atau pindah halaman
+    var katalog = document.getElementById('katalog'), pola = document.getElementById('kerangka-katalog');
+    if (katalog && pola) {
+        var asli = null;
+        var muat = function () {
+            if (asli !== null) return;
+            asli = Array.prototype.slice.call(katalog.childNodes);
+            katalog.textContent = '';
+            katalog.appendChild(pola.content.cloneNode(true));
+        };
+        document.querySelectorAll('form[data-kerangka]').forEach(function (f) { f.addEventListener('submit', muat); });
+        document.addEventListener('click', function (e) {
+            var a = e.target.closest('.pager a, a[data-kerangka]');
+            if (a && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey) muat();
+        });
+        // tombol "kembali" bisa memulihkan halaman dari memori: tampilkan lagi isi aslinya
+        window.addEventListener('pageshow', function () {
+            if (asli === null) return;
+            katalog.textContent = '';
+            asli.forEach(function (n) { katalog.appendChild(n); });
+            asli = null;
+        });
+    }
+
+    // setelah masuk, lanjutkan peminjaman buku yang tadi dipilih (tetap minta konfirmasi)
+    var lanjut = document.querySelector('form[data-lanjut]');
+    if (lanjut && lanjut.requestSubmit) lanjut.requestSubmit();
 
     // 3) Menu samping sebagai laci pada HP dan tablet
     var tombol = document.querySelector('.menu-btn');

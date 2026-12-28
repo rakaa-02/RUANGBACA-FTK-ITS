@@ -6,10 +6,12 @@ use App\Http\Middleware\PeranMiddleware;
 use App\Models\Admin;
 use App\Models\Akun;
 use App\Models\Buku;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -37,11 +39,16 @@ class AuthController extends Controller
             : redirect()->route('beranda', ['masuk' => 1]);
     }
 
-    public function login(Request $request): RedirectResponse
+    public function login(Request $request): RedirectResponse|JsonResponse
     {
         $data = $request->validate([
             'username' => ['required', 'string', 'max:100'],
             'password' => ['required', 'string', 'max:255'],
+        ], [
+            'username.required' => 'NIM / Username wajib diisi.',
+            'username.max' => 'NIM / Username terlalu panjang.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.max' => 'Kata sandi terlalu panjang.',
         ]);
 
         // boleh NIM atau Nickname; bila keduanya cocok dengan akun berbeda, password yang menentukan
@@ -49,43 +56,28 @@ class AuthController extends Controller
             ->first(fn (Akun $a) => $this->cekPassword($data['password'], $a->Password, fn ($h) => $a->forceFill(['Password' => $h])->save()));
 
         if (! $akun) {
-            return back()->withErrors(['username' => 'NIM/Username atau password salah.'])
-                ->withInput($request->only('username', 'buku_id', '_form'));
+            throw ValidationException::withMessages(['password' => 'NIM/Username atau kata sandi salah.']);
         }
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-        $request->session()->put(['peran' => 'visitor', 'uid' => $akun->id, 'nama' => $akun->Nickname]);
-
-        // lanjutkan ke buku yang dipilih sebelum masuk (hanya ID yang sah, bukan alamat bebas)
-        if ($buku = $this->bukuDari($request->input('buku_id'))) {
-            return redirect()->route('buku.show', $buku)->with('lanjut_pinjam', true);
-        }
-
-        return redirect()->route('visitor.beranda');
+        return $this->masukkan($request, $akun);
     }
 
-    public function showDaftar(Request $request): View|RedirectResponse
+    /** Pendaftaran ada di modal; alamat lama /daftar membuka tab "Daftar". */
+    public function showDaftar(Request $request): RedirectResponse
     {
         if ($pulang = $this->pulangBilaSudahMasuk($request)) {
             return $pulang;
         }
 
-        // ingat buku yang dipilih selama proses pendaftaran
-        if ($buku = $this->bukuDari($request->query('buku'))) {
-            $request->session()->put('buku_dipilih', $buku->id_buku);
-        } elseif (! $request->session()->hasOldInput()) {
-            $request->session()->forget('buku_dipilih');
-        }
+        $buku = $this->bukuDari($request->query('buku'));
 
-        return view('auth.daftar', [
-            'fakultas' => Akun::query()->distinct()->orderBy('Fakultas')->pluck('Fakultas'),
-            'buku' => $this->bukuDari($request->session()->get('buku_dipilih')),
-        ]);
+        return $buku
+            ? redirect()->route('buku.show', ['buku' => $buku, 'masuk' => 1, 'tab' => 'daftar'])
+            : redirect()->route('beranda', ['masuk' => 1, 'tab' => 'daftar']);
     }
 
-    /** Registrasi mandiri anggota. Akun langsung aktif; peminjaman tetap perlu persetujuan petugas. */
-    public function daftar(Request $request): RedirectResponse
+    /** Registrasi mandiri anggota. Akun langsung aktif dan masuk; peminjaman tetap perlu persetujuan petugas. */
+    public function daftar(Request $request): RedirectResponse|JsonResponse
     {
         // jebakan untuk bot: kolom tersembunyi ini harus tetap kosong
         if (filled($request->input('website'))) {
@@ -101,15 +93,22 @@ class AuthController extends Controller
             'no_telepon' => ['required', 'regex:/^08\d{8,12}$/'],
             'Password' => ['required', 'string', 'min:8', 'max:100', 'confirmed'],
         ], [
+            'Nickname.required' => 'Nickname wajib diisi.',
             'Nickname.regex' => 'Nickname hanya boleh huruf, angka, titik, garis bawah, dan strip (tanpa spasi).',
             'Nickname.min' => 'Nickname minimal 3 karakter.',
+            'Nickname.max' => 'Nickname maksimal 50 karakter.',
             'Nickname.unique' => 'Nickname ini sudah dipakai. Pilih yang lain.',
-            'NIM.regex' => 'NIM harus berupa angka (5–20 digit).',
-            'NIM.unique' => 'NIM ini sudah terdaftar. Hubungi petugas bila itu NIM Anda.',
+            'NIM.required' => 'NIM / NRP wajib diisi.',
+            'NIM.regex' => 'NIM / NRP harus berupa angka (5–20 digit).',
+            'NIM.unique' => 'NIM / NRP ini sudah terdaftar. Hubungi petugas bila itu milik Anda.',
+            'Fakultas.required' => 'Departemen / Fakultas wajib diisi.',
+            'Fakultas.max' => 'Departemen / Fakultas maksimal 100 karakter.',
             'no_telepon.required' => 'Nomor telepon wajib diisi agar petugas bisa menghubungi Anda.',
             'no_telepon.regex' => 'Nomor telepon tidak valid. Contoh: 081234567890.',
-            'Password.min' => 'Password minimal 8 karakter.',
-            'Password.confirmed' => 'Konfirmasi password tidak sama.',
+            'Password.required' => 'Kata sandi wajib diisi.',
+            'Password.min' => 'Kata sandi minimal 8 karakter.',
+            'Password.max' => 'Kata sandi maksimal 100 karakter.',
+            'Password.confirmed' => 'Konfirmasi kata sandi tidak sama.',
         ]);
 
         $akun = Akun::create([
@@ -120,14 +119,9 @@ class AuthController extends Controller
             'Password' => Hash::make($data['Password']),
         ]);
 
-        $buku = $this->bukuDari($request->session()->pull('buku_dipilih'));
-        $tujuan = $buku
-            ? redirect()->route('buku.show', ['buku' => $buku, 'masuk' => 1])
-            : redirect()->route('beranda', ['masuk' => 1]);
+        $request->session()->flash('sukses', 'Akun berhasil dibuat.');
 
-        return $tujuan
-            ->with('sukses', 'Akun berhasil dibuat. Silakan masuk.')
-            ->withInput(['username' => $akun->Nickname]);
+        return $this->masukkan($request, $akun);
     }
 
     public function lupaPassword(): View
@@ -176,6 +170,30 @@ class AuthController extends Controller
     }
 
     // ── Bantuan ───────────────────────────────────────────────────────
+
+    /** Buat sesi anggota, lalu lanjutkan ke buku yang dipilih (hanya ID yang sah, bukan alamat bebas). */
+    private function masukkan(Request $request, Akun $akun): RedirectResponse|JsonResponse
+    {
+        $sukses = $request->session()->get('sukses');
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        $request->session()->put(['peran' => 'visitor', 'uid' => $akun->id, 'nama' => $akun->Nickname]);
+        if ($sukses) {
+            $request->session()->flash('sukses', $sukses);
+        }
+
+        $buku = $this->bukuDari($request->input('buku_id'));
+        if ($buku) {
+            $request->session()->flash('lanjut_pinjam', true);
+        }
+
+        if ($request->expectsJson()) {
+            // null = tetap di halaman yang sedang dibuka
+            return response()->json(['redirect' => $buku ? route('buku.show', $buku) : null]);
+        }
+
+        return $buku ? redirect()->route('buku.show', $buku) : redirect()->route('visitor.beranda');
+    }
 
     /** Pengguna yang sudah masuk langsung dikirim ke beranda perannya. */
     private function pulangBilaSudahMasuk(Request $request): ?RedirectResponse

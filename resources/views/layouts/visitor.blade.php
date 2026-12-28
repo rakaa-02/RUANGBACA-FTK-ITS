@@ -12,7 +12,7 @@
 <body class="kolom">
 <header class="vbar">
     <div class="vbar-in">
-        <a class="vbar-brand" href="{{ route('beranda') }}">
+        <a class="vbar-brand" href="{{ route('beranda') }}" aria-label="Beranda Ruang Baca FTK">
             <img src="{{ asset('img/logo.svg') }}" alt="">
             <b>Ruang Baca FTK</b>
         </a>

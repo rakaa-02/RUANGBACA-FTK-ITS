@@ -17,7 +17,7 @@
                 <tbody>
                 @foreach ($permintaan as $p)
                     <tr>
-                        <td><a class="tautan" href="{{ route('buku.show', $p->buku) }}">{{ $p->buku->judul }}</a></td>
+                        <td><a class="tautan" href="{{ route('buku.show', $p->buku) }}">{{ $p->buku->judul_tampil }}</a></td>
                         <td class="nowrap">{{ $p->tanggal_permintaan?->translatedFormat('d M Y H:i') ?? '-' }}</td>
                         <td>
                             <span class="badge {{ ['menunggu' => 'dipinjam', 'disetujui' => 'dikembalikan', 'ditolak' => 'terlambat'][$p->label] }}">
@@ -44,7 +44,7 @@
     <div class="pinjam-grid">
         @foreach ($sedang as $p)
             <article class="pinjam {{ $p->label }}">
-                <h3>{{ $p->buku->judul }}</h3>
+                <h3>{{ $p->buku->judul_tampil }}</h3>
                 <div class="pengarang">{{ $p->buku->pengarang ?: 'Pengarang tidak tercatat' }}</div>
 
                 <dl>
@@ -78,7 +78,7 @@
                 <tbody>
                 @foreach ($riwayat as $p)
                     <tr>
-                        <td>{{ $p->buku->judul }}</td>
+                        <td>{{ $p->buku->judul_tampil }}</td>
                         <td class="nowrap">{{ $p->tanggal_pinjam->translatedFormat('d M Y') }}</td>
                         <td class="nowrap">{{ $p->tanggal_dikembalikan?->translatedFormat('d M Y') ?? '-' }}</td>
                         <td>

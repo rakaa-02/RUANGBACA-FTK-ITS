@@ -17,7 +17,7 @@
                         <a class="tautan" href="{{ route('admin.peminjam.show', $p->akun) }}">{{ $p->akun->Nickname }}</a>
                         <small>{{ $p->akun->NIM }}</small>
                     </td>
-                    <td>{{ $p->buku->judul }}<small>{{ $p->buku->no_induk }} · {{ $p->buku->lokasi }}</small></td>
+                    <td><a class="tautan" href="{{ route('admin.permintaan.show', $p) }}">{{ $p->buku->judul }}</a><small>{{ $p->buku->no_induk }} · {{ $p->buku->lokasi }}</small></td>
                     <td>{{ $p->tanggal_permintaan?->translatedFormat('d M Y H:i') ?? '-' }}</td>
                     <td><span class="badge {{ $p->label === 'disetujui' ? 'dikembalikan' : 'dipinjam' }}">{{ ucfirst($p->label) }}</span></td>
                     <td>
