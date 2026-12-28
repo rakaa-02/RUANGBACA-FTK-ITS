@@ -1,12 +1,37 @@
 @extends('layouts.visitor')
 
-@section('title', 'Beranda')
+@section('title', 'Peminjaman Saya')
 
 @section('content')
 <section class="hello">
     <h1>Halo, {{ $akun->Nickname }}</h1>
     <p>{{ $akun->Fakultas }} · NIM {{ $akun->NIM }}</p>
 </section>
+
+@if ($permintaan->isNotEmpty())
+    <div class="card" style="margin-bottom:22px">
+        <div class="card-head"><h2>Pengajuan Peminjaman</h2><span>Diproses oleh petugas</span></div>
+        <div class="table-wrap">
+            <table class="tbl">
+                <thead><tr><th>Buku</th><th>Diajukan</th><th>Status</th></tr></thead>
+                <tbody>
+                @foreach ($permintaan as $p)
+                    <tr>
+                        <td><a class="tautan" href="{{ route('buku.show', $p->buku) }}">{{ $p->buku->judul }}</a></td>
+                        <td class="nowrap">{{ $p->tanggal_permintaan?->translatedFormat('d M Y H:i') ?? '-' }}</td>
+                        <td>
+                            <span class="badge {{ ['menunggu' => 'dipinjam', 'disetujui' => 'dikembalikan', 'ditolak' => 'terlambat'][$p->label] }}">
+                                {{ ['menunggu' => 'Menunggu petugas', 'disetujui' => 'Disetujui, silakan diambil', 'ditolak' => 'Ditolak'][$p->label] }}
+                            </span>
+                            @if ($p->label === 'ditolak' && $p->catatan_petugas)<small>{{ $p->catatan_petugas }}</small>@endif
+                        </td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+@endif
 
 <div class="card-head"><h2>Buku yang Sedang Anda Pinjam</h2></div>
 

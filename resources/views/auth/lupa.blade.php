@@ -15,11 +15,11 @@
     <div class="login-card">
         <img class="logo" src="{{ asset('img/logo.svg') }}" alt="Logo Ruang Baca FTK">
         <h1>Lupa Password?</h1>
-        <p class="sub">Akun dikelola oleh petugas ruang baca.</p>
+        <p class="sub">Password diatur ulang oleh petugas ruang baca.</p>
 
         <div class="stack">
             <p style="margin:0">Temui petugas ruang baca dengan membawa kartu mahasiswa. Petugas akan mengatur ulang password Anda, lalu Anda bisa masuk kembali.</p>
-            <a class="btn" href="{{ route('login') }}" style="text-decoration:none">Kembali ke halaman masuk</a>
+            <a class="btn" href="{{ route('login') }}" style="text-decoration:none">Kembali ke Ruang Baca</a>
         </div>
     </div>
 

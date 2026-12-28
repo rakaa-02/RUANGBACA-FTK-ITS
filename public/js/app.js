@@ -47,6 +47,23 @@ document.addEventListener('DOMContentLoaded', function () {
     modal.addEventListener('click', function (e) { if (e.target === modal) tutupModal(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupModal(); });
 
+    // Modal masuk anggota (<dialog>: fokus terkunci, latar tidak bisa diklik, Esc menutup)
+    var masuk = document.getElementById('modal-masuk');
+    if (masuk && masuk.showModal) {
+        var bukaMasuk = function () { if (!masuk.open) masuk.showModal(); };
+        document.querySelectorAll('[data-buka-masuk]').forEach(function (el) {
+            el.addEventListener('click', function (e) { e.preventDefault(); bukaMasuk(); });
+        });
+        masuk.querySelector('[data-tutup-masuk]').addEventListener('click', function () { masuk.close(); });
+        masuk.addEventListener('click', function (e) { if (e.target === masuk) masuk.close(); });
+        if (masuk.hasAttribute('data-buka')) bukaMasuk();
+    }
+    document.querySelectorAll('[data-lihat]').forEach(function (cek) {
+        cek.addEventListener('change', function () {
+            document.getElementById(cek.getAttribute('data-lihat')).type = cek.checked ? 'text' : 'password';
+        });
+    });
+
     // 3) Menu samping sebagai laci pada HP dan tablet
     var tombol = document.querySelector('.menu-btn');
     if (!tombol) return;

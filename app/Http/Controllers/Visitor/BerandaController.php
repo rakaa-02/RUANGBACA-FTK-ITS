@@ -27,6 +27,13 @@ class BerandaController extends Controller
             ->orderByDesc('tanggal_pinjam')->orderByDesc('id_peminjaman')
             ->paginate(8);
 
-        return view('visitor.beranda', compact('akun', 'sedang', 'riwayat'));
+        $permintaan = Peminjaman::with('buku')
+            ->where('id_akun', $akun->id)
+            ->whereIn('status_peminjaman', ['menunggu', 'disetujui', 'ditolak'])
+            ->orderByDesc('id_peminjaman')
+            ->limit(10)
+            ->get();
+
+        return view('visitor.beranda', compact('akun', 'sedang', 'riwayat', 'permintaan'));
     }
 }

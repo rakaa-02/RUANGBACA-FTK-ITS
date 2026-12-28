@@ -11,6 +11,21 @@ class Admin extends Model
 
     const UPDATED_AT = null; // tabel lama hanya punya created_at
 
-    protected $fillable = ['username', 'password', 'nama_lengkap', 'email'];
+    protected $fillable = ['username', 'password', 'nama_lengkap', 'email', 'role'];
     protected $hidden = ['password'];
+
+    public const PERAN = ['admin' => 'Admin', 'petugas' => 'Petugas'];
+
+    /**
+     * Peran akun ini. Sebelum database/tambah-peran.sql dijalankan, kolom `role` belum ada
+     * dan semua akun diperlakukan sebagai admin (sama seperti perilaku lama).
+     */
+    public function peran(): string
+    {
+        if (! array_key_exists('role', $this->getAttributes())) {
+            return 'admin';
+        }
+
+        return $this->role === 'admin' ? 'admin' : 'petugas';
+    }
 }
