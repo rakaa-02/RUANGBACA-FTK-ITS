@@ -15,7 +15,7 @@
     <div class="login-card">
         <img class="logo" src="{{ asset('img/logo.svg') }}" alt="Logo Ruang Baca FTK">
         <h1>Lupa Password?</h1>
-        <p class="sub">Password diatur ulang oleh petugas ruang baca.</p>
+        <p class="sub">Password bisa diatur ulang oleh petugas ruang baca.</p>
 
         <div class="stack">
             <p style="margin:0">Temui petugas ruang baca dengan membawa kartu mahasiswa. Petugas akan mengatur ulang password Anda, lalu Anda bisa masuk kembali.</p>
