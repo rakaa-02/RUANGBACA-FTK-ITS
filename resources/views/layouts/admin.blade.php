@@ -50,6 +50,16 @@
                 @hasSection('lead')<p class="sub">@yield('lead')</p>@endif
             </div>
             <div class="who">Halo, {{ session('nama') }}</div>
+            <div class="notif" data-tarik="{{ route('admin.notifikasi.tarik') }}" data-baca="{{ route('admin.notifikasi.baca') }}" data-token="{{ csrf_token() }}">
+                <button type="button" class="notif-tombol" aria-label="Notifikasi" aria-expanded="false" aria-controls="notif-panel">
+                    @include('partials.icons', ['nama' => 'lonceng'])<span class="notif-badge" hidden></span>
+                </button>
+                <div class="notif-panel" id="notif-panel" hidden>
+                    <div class="notif-kepala"><b>Notifikasi</b><button type="button" data-baca-semua>Tandai semua dibaca</button></div>
+                    <ul class="notif-daftar"><li class="notif-kosong">Memuat…</li></ul>
+                </div>
+            </div>
+            <div class="toasts" aria-live="polite" data-semua="{{ route('admin.permintaan.index') }}"></div>
         </header>
 
         <div class="content">
@@ -62,6 +72,7 @@
         @include('partials.footer')
     </div>
 </div>
+<script src="{{ asset('js/notifikasi.js') }}?v={{ filemtime(public_path('js/notifikasi.js')) }}" defer></script>
 <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}" defer></script>
 @stack('scripts')
 </body>

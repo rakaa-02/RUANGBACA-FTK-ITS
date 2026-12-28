@@ -1,47 +1,57 @@
-{{-- Modal masuk anggota. $bukuDipilih diisi dari halaman detail buku. --}}
+{{-- Modal masuk & daftar anggota. $bukuDipilih diisi dari halaman detail buku. --}}
 @php
-    $bukuDipilih = $buku ?? null;
-    $bukuDipilih = $bukuDipilih instanceof \App\Models\Buku ? $bukuDipilih : null;
-    $bukaModal = request()->boolean('masuk') || old('_form') === 'masuk';
+    $bukuDipilih = ($buku ?? null) instanceof \App\Models\Buku ? $buku : null;
+    $tab = old('_form', request('tab')) === 'daftar' ? 'daftar' : 'masuk';
+    $bukaModal = request()->boolean('masuk') || in_array(old('_form'), ['masuk', 'daftar'], true);
 @endphp
-<dialog id="modal-masuk" class="masuk" aria-labelledby="masuk-judul" @if ($bukaModal) data-buka @endif>
+<dialog id="modal-masuk" class="masuk" aria-labelledby="masuk-judul" data-tab="{{ $tab }}" @if ($bukaModal) data-buka @endif>
     <div class="masuk-isi">
-        <button type="button" class="masuk-tutup" data-tutup-masuk aria-label="Tutup">&times;</button>
+        <button type="button" class="masuk-tutup" data-tutup-masuk aria-label="Tutup">@include('partials.icons', ['nama' => 'tutup'])</button>
         <img class="logo" src="{{ asset('img/logo.svg') }}" alt="Logo Ruang Baca FTK">
         <h2 id="masuk-judul">Masuk ke Ruang Baca</h2>
         @if ($bukuDipilih)
-            <p class="sub">Untuk meminjam <b>{{ \Illuminate\Support\Str::limit($bukuDipilih->judul, 80) }}</b></p>
+            <p class="sub">Untuk meminjam <b>{{ \Illuminate\Support\Str::limit($bukuDipilih->judul_tampil, 80) }}</b></p>
         @endif
 
-        @if (session('sukses'))<div class="alert sukses">{{ session('sukses') }}</div>@endif
+        <div class="masuk-tab" role="tablist">
+            @foreach (['masuk' => 'Masuk', 'daftar' => 'Daftar'] as $kode => $label)
+                <button type="button" role="tab" id="tab-{{ $kode }}" data-tab-ke="{{ $kode }}" aria-controls="panel-{{ $kode }}"
+                        aria-selected="{{ $tab === $kode ? 'true' : 'false' }}">{{ $label }}</button>
+            @endforeach
+        </div>
 
-        <form method="POST" action="{{ route('login.proses') }}" class="stack">
+        <form id="panel-masuk" role="tabpanel" aria-labelledby="tab-masuk" class="stack" method="POST"
+              action="{{ route('login.proses') }}" data-ajax novalidate @if ($tab !== 'masuk') hidden @endif>
             @csrf
             <input type="hidden" name="_form" value="masuk">
             @if ($bukuDipilih)<input type="hidden" name="buku_id" value="{{ $bukuDipilih->id_buku }}">@endif
+            <div class="alert galat" data-galat role="alert" hidden></div>
 
-            <div class="field">
-                <label for="masuk-username">NIM / Username</label>
-                <input class="input" id="masuk-username" name="username" value="{{ old('username') }}" required autofocus autocomplete="username">
-                @error('username')<span class="err" role="alert">{{ $message }}</span>@enderror
-            </div>
+            @include('partials.isian', ['form' => 'masuk', 'nama' => 'username', 'label' => 'NIM / Username', 'auto' => 'username'])
+            @include('partials.isian', ['form' => 'masuk', 'nama' => 'password', 'label' => 'Kata sandi', 'tipe' => 'password', 'auto' => 'current-password'])
 
-            <div class="field">
-                <label for="masuk-password">Password</label>
-                <input class="input" id="masuk-password" type="password" name="password" required autocomplete="current-password">
-                @error('password')<span class="err" role="alert">{{ $message }}</span>@enderror
-            </div>
-
-            <div class="login-row">
-                <label><input type="checkbox" data-lihat="masuk-password"> Tampilkan Password</label>
-                <a href="{{ route('lupa') }}">Lupa Password?</a>
-            </div>
-
-            <button class="btn sky" type="submit">Masuk</button>
+            <div class="login-row"><span></span><a href="{{ route('lupa') }}">Lupa kata sandi?</a></div>
+            <button class="btn sky" type="submit" data-label-proses="Memproses…">Masuk</button>
         </form>
 
-        <p class="login-foot">Belum punya akun?
-            <a href="{{ route('daftar', $bukuDipilih ? ['buku' => $bukuDipilih->id_buku] : []) }}">Daftar Sekarang</a></p>
+        <form id="panel-daftar" role="tabpanel" aria-labelledby="tab-daftar" class="stack" method="POST"
+              action="{{ route('daftar.proses') }}" data-ajax novalidate @if ($tab !== 'daftar') hidden @endif>
+            @csrf
+            <input type="hidden" name="_form" value="daftar">
+            @if ($bukuDipilih)<input type="hidden" name="buku_id" value="{{ $bukuDipilih->id_buku }}">@endif
+            <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+            <div class="alert galat" data-galat role="alert" hidden></div>
+
+            @include('partials.isian', ['form' => 'daftar', 'nama' => 'Nickname', 'label' => 'Nickname', 'petunjuk' => 'Tanpa spasi. Bisa dipakai untuk masuk.', 'auto' => 'username'])
+            @include('partials.isian', ['form' => 'daftar', 'nama' => 'NIM', 'label' => 'NIM / NRP', 'mode' => 'numeric'])
+            @include('partials.isian', ['form' => 'daftar', 'nama' => 'Fakultas', 'label' => 'Departemen / Fakultas', 'saran' => 'daftar-fakultas'])
+            <datalist id="daftar-fakultas">@foreach ($daftarFakultas as $f)<option value="{{ $f }}">@endforeach</datalist>
+            @include('partials.isian', ['form' => 'daftar', 'nama' => 'no_telepon', 'label' => 'Nomor telepon / WhatsApp', 'mode' => 'tel', 'auto' => 'tel'])
+            @include('partials.isian', ['form' => 'daftar', 'nama' => 'Password', 'label' => 'Kata sandi', 'tipe' => 'password', 'petunjuk' => 'Minimal 8 karakter.', 'auto' => 'new-password'])
+            @include('partials.isian', ['form' => 'daftar', 'nama' => 'Password_confirmation', 'label' => 'Ulangi kata sandi', 'tipe' => 'password', 'auto' => 'new-password'])
+
+            <button class="btn sky" type="submit" data-label-proses="Mendaftarkan…">Daftar</button>
+        </form>
     </div>
 </dialog>
 <noscript><style>#modal-masuk[data-buka]{display:block}</style></noscript>

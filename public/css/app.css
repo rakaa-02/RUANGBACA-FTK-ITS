@@ -11,7 +11,7 @@
   --card: #ffffff;
   --line: #e2e8f0;
   --text: #1f2937;
-  --muted: #64748b;
+  --muted: #55637a;
   --ok: #15803d;
   --ok-bg: #dcfce7;
   --warn: #a16207;
@@ -430,4 +430,118 @@ html:has(dialog.masuk[open]) { overflow: hidden; }
   .vbar-link { padding: 7px 10px; font-size: 13px; }
   .masuk .input { font-size: 16px; }
   .masuk-isi { padding: 26px 20px 20px; }
+}
+
+/* ── Modal: tab, isian, tombol lihat kata sandi ───────────── */
+.masuk-tab { display: grid; grid-template-columns: 1fr 1fr; margin-top: 18px; border-bottom: 2px solid var(--line); }
+.masuk-tab button { border: 0; background: none; padding: 10px; font: 700 14px var(--font); color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: color .2s, border-color .2s; }
+.masuk-tab button[aria-selected="true"] { color: var(--navy); border-bottom-color: var(--navy); }
+.masuk .stack[hidden], .masuk .alert[hidden] { display: none; }
+.masuk .stack { margin-top: 16px; }
+.masuk .stack .alert { margin: 0; }
+.masuk .err:empty { display: none; }
+.masuk .input[aria-invalid="true"] { border-color: var(--bad); }
+.isian { position: relative; }
+.isian input[type="password"], .isian:has(.isian-mata) input { padding-right: 46px; }
+.isian-mata { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.isian-mata[aria-pressed="true"] { color: var(--navy); background: var(--sky-soft); }
+.isian-mata svg, .masuk-tutup svg { width: 20px; height: 20px; }
+.masuk-tutup { display: grid; place-items: center; }
+
+/* ── Notifikasi admin ─────────────────────────────────────── */
+.notif { position: relative; flex: none; }
+.notif-tombol { position: relative; width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--navy); cursor: pointer; transition: background .2s; }
+.notif-tombol:hover { background: #eef2f7; }
+.notif-tombol svg { width: 22px; height: 22px; }
+.notif-badge { position: absolute; top: 3px; right: 1px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px; background: var(--bad); color: #fff; font-size: 11px; font-weight: 700; line-height: 19px; text-align: center; }
+.notif-badge[hidden], .notif-panel[hidden] { display: none; }
+.notif-panel { position: absolute; right: 0; top: calc(100% + 8px); width: 360px; max-width: calc(100vw - 24px); z-index: 60; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(15,27,61,.16); overflow: hidden; }
+.notif-kepala { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.notif-kepala button { border: 0; background: none; color: var(--sky-dark); font: 600 13px var(--font); cursor: pointer; }
+.notif-daftar { list-style: none; margin: 0; padding: 0; max-height: min(420px, 65vh); overflow-y: auto; }
+.notif-daftar a { display: block; padding: 10px 14px; border-bottom: 1px solid var(--line); border-left: 3px solid transparent; text-decoration: none; color: var(--text); font-size: 13.5px; }
+.notif-daftar a:hover { background: #f8fafc; }
+.notif-daftar a.baru { background: var(--sky-soft); border-left-color: var(--sky); }
+.notif-daftar a > * { display: block; overflow-wrap: anywhere; }
+.notif-daftar small { color: var(--muted); }
+.notif-kosong { padding: 22px 14px; text-align: center; color: var(--muted); }
+.toasts { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 90; display: flex; flex-direction: column; gap: 10px; width: min(340px, calc(100vw - 32px)); }
+.toast { position: relative; display: flex; flex-direction: column; gap: 3px; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--sky); border-radius: 10px; padding: 12px 40px 12px 14px; box-shadow: 0 8px 24px rgba(15,27,61,.16); font-size: 13.5px; overflow-wrap: anywhere; animation: muncul .2s ease-out; transition: opacity .2s, transform .2s; }
+.toast.pergi { opacity: 0; transform: translateY(8px); }
+.toast .btn { align-self: flex-start; margin-top: 8px; }
+.toast-tutup { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; background: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+.aksi-detail { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.aksi-detail .tolak { display: flex; flex-wrap: wrap; gap: 8px; }
+.aksi-detail .tolak .input { width: 220px; }
+@media (max-width: 760px) {
+  .notif-panel { position: fixed; left: 12px; right: 12px; top: 62px; width: auto; }
+  .aksi-detail .tolak, .aksi-detail .tolak .input { width: 100%; }
+}
+
+/* ── Penyegaran tampilan (warna inti tetap) ───────────────── */
+h1, h2, h3 { letter-spacing: -.01em; }
+.btn, .chip, .vbar-link, .vbar button, .side-nav a, .tabs a, .input, .pager a, .tautan { transition: background-color .2s, border-color .2s, color .2s, box-shadow .2s; }
+:where(a, button, input, select, textarea):focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+.vbar :focus-visible, .side :focus-visible, .hello :focus-visible { outline-color: #fff; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.btn svg { width: 17px; height: 17px; flex: none; }
+dialog.masuk { border-radius: 12px; }
+
+.hello.ringkas { padding: 18px 24px 20px; margin-bottom: 20px; }
+.hello.ringkas h1 { font-size: 22px; }
+.hello.ringkas p { margin-top: 2px; font-size: 14px; }
+.hello.ringkas .cari-publik { margin-top: 12px; }
+
+.katalog-kepala { align-items: center; margin-bottom: 12px; }
+.katalog-kepala h2 { font-size: 18px; overflow-wrap: anywhere; min-width: 0; }
+.katalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); grid-auto-rows: 1fr; gap: 16px; }
+.kartu-buku { gap: 6px; min-height: 156px; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(15,27,61,.05); transition: border-color .2s, box-shadow .2s, transform .2s; }
+.kartu-buku:hover { border-color: #b6c6e3; box-shadow: 0 4px 12px rgba(15,27,61,.09); transform: translateY(-2px); }
+.kartu-buku h3 { font-size: 15.5px; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.kartu-buku .pengarang { color: var(--muted); font-size: 13.5px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.judul-buku { font-size: 22px; overflow-wrap: anywhere; }
+
+.kosong .ico { margin: 0 auto 12px; }
+.kosong p { margin: 0 0 16px; }
+
+.kerangka i { display: block; height: 14px; width: 90%; border-radius: 4px; background: #e2e8f0; animation: denyut 1.2s ease-in-out infinite alternate; }
+.kerangka i:nth-child(2) { width: 55%; }
+.kerangka i:nth-child(3) { width: 30%; height: 22px; margin-top: auto; }
+@keyframes denyut { to { opacity: .45; } }
+
+@media (max-width: 760px) {
+  .hello.ringkas { padding: 14px 16px 16px; }
+  .cari-publik .btn { padding-inline: 14px; }
+  .katalog-grid { grid-auto-rows: auto; gap: 12px; }
+  .kartu-buku { min-height: 0; padding: 14px 16px; }
+  .vbar img { width: 36px; height: 36px; }
+  .vbar-in { flex-wrap: wrap; row-gap: 6px; }
+}
+@media (max-width: 420px) {
+  .vbar-brand b { font-size: 14px; }
+  .vbar-brand { gap: 8px; }
+  .vbar button { padding: 7px 10px; font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .kartu-buku:hover { transform: none; }
+}
+
+/* latar modal polos, tanpa efek kaca */
+dialog.masuk::backdrop { backdrop-filter: none; }
+/* tombol menu hanya untuk tablet & HP */
+@media (min-width: 1025px) { .menu-btn { display: none; } }
+/* HP: header anggota tetap satu baris, rincian buku lebih ringkas */
+@media (max-width: 760px) {
+  .vbar-in { flex-wrap: nowrap; }
+  .vbar-brand { min-width: 0; }
+  .vbar-link, .vbar button { white-space: nowrap; }
+  .rinci { grid-template-columns: 112px 1fr; gap: 6px 12px; font-size: 14px; }
+  .rinci dd { margin-bottom: 0; }
+}
+@media (max-width: 420px) {
+  .vbar-in { gap: 6px; padding-inline: 12px; }
+  .vbar-brand b { display: none; }
+  .vbar-in:not(:has(form)) .vbar-brand b { display: inline; }
 }

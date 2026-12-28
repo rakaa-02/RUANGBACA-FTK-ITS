@@ -23,6 +23,29 @@ class PermintaanController extends Controller
         ]);
     }
 
+    /** Detail satu pengajuan; membukanya menandai notifikasinya sudah dibaca. */
+    public function show(Request $request, Peminjaman $peminjaman): View
+    {
+        abort_if($peminjaman->tanggal_permintaan === null, 404);
+        NotifikasiController::tandaiDibaca((int) $request->session()->get('uid'), [$peminjaman->getKey()]);
+
+        return view('admin.permintaan.show', [
+            'p' => $peminjaman->load(['akun', 'buku']),
+            'alasan' => $this->peringatan($peminjaman->id_akun),
+        ]);
+    }
+
+    /** Hal yang perlu dilihat petugas sebelum menyetujui. */
+    private function peringatan(int $idAkun): array
+    {
+        $milik = fn () => Peminjaman::where('id_akun', $idAkun);
+
+        return array_filter([
+            $milik()->terlambat()->exists() ? 'Mahasiswa ini punya buku yang terlambat dikembalikan.' : null,
+            $milik()->dendaBelumBayar()->exists() ? 'Mahasiswa ini punya denda yang belum dibayar.' : null,
+        ]);
+    }
+
     public function setujui(Peminjaman $peminjaman): RedirectResponse
     {
         return $this->ubah($peminjaman, ['menunggu'], ['status_peminjaman' => 'disetujui'],

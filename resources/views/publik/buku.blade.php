@@ -1,6 +1,6 @@
 @extends('layouts.visitor')
 
-@section('title', $buku->judul)
+@section('title', $buku->judul_tampil)
 
 @section('content')
 <p><a class="tautan" href="{{ route('beranda') }}">← Kembali ke katalog</a></p>
@@ -9,7 +9,7 @@
 @if (session('galat'))<div class="alert galat">{{ session('galat') }}</div>@endif
 
 <article class="card">
-    <h1 style="font-size:22px">{{ $buku->judul }}</h1>
+    <h1 class="judul-buku" title="{{ $buku->judul }}">{{ $buku->judul_tampil }}</h1>
     <p class="sub">{{ $buku->pengarang ?: 'Pengarang tidak tercatat' }}</p>
 
     <dl class="rinci">
@@ -42,13 +42,13 @@
         <p class="err">{{ $alasan }}</p>
     @else
         @if (session('lanjut_pinjam'))
-            <div class="alert sukses">Berhasil masuk. Lanjutkan peminjaman dengan menekan <b>Pinjam Buku</b>.</div>
+            <div class="alert sukses">Berhasil masuk. Konfirmasi peminjaman buku ini.</div>
         @endif
-        <form method="POST" action="{{ route('buku.pinjam', $buku) }}"
-              data-konfirmasi="Ajukan peminjaman &quot;{{ \Illuminate\Support\Str::limit($buku->judul, 60) }}&quot;? Petugas akan memprosesnya."
+        <form method="POST" action="{{ route('buku.pinjam', $buku) }}" @if (session('lanjut_pinjam')) data-lanjut @endif
+              data-konfirmasi="Ajukan peminjaman &quot;{{ \Illuminate\Support\Str::limit($buku->judul_tampil, 60) }}&quot;? Petugas akan memprosesnya."
               data-konfirmasi-judul="Pinjam buku ini?" data-konfirmasi-tombol="Ya, ajukan">
             @csrf
-            <button class="btn sky" type="submit" @if (session('lanjut_pinjam')) autofocus @endif>Pinjam Buku</button>
+            <button class="btn sky" type="submit">Pinjam Buku</button>
         </form>
     @endif
 </article>
