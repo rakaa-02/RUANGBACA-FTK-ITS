@@ -33,12 +33,14 @@
                     <td>
                         <div class="aksi">
                             <a class="btn sm warn" href="{{ route('admin.anggota.edit', $a) }}">Edit</a>
+                            @if (session('peran') === 'admin')
                             <form method="POST" action="{{ route('admin.anggota.destroy', $a) }}"
                                   data-konfirmasi="Akun {{ $a->Nickname }} akan dihapus permanen, termasuk seluruh riwayat peminjamannya."
                                   data-konfirmasi-judul="Hapus akun?" data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-gaya="danger">
                                 @csrf @method('DELETE')
                                 <button class="btn sm danger" type="submit">Hapus</button>
                             </form>
+                            @endif
                         </div>
                     </td>
                 </tr>

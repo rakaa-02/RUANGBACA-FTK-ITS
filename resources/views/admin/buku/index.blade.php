@@ -7,8 +7,10 @@
 <div class="card">
     <div class="toolbar">
         <div class="left">
-            <a href="{{ route('admin.buku.create') }}" class="btn">+ Tambah Buku Baru</a>
-            <a href="{{ route('admin.buku.export') }}" class="btn green">Export ke Excel</a>
+            @if (session('peran') === 'admin')
+                <a href="{{ route('admin.buku.create') }}" class="btn">+ Tambah Buku Baru</a>
+                <a href="{{ route('admin.buku.export') }}" class="btn green">Export ke Excel</a>
+            @endif
         </div>
         <form class="search" method="GET" action="{{ route('admin.buku.index') }}">
             <input class="input" type="search" name="q" value="{{ $q }}" placeholder="Cari judul, no induk, lokasi...">
@@ -32,6 +34,7 @@
                     <td class="nowrap">{{ $b->no_induk }}</td>
                     <td class="nowrap">{{ $b->lokasi }}</td>
                     <td>
+                        @if (session('peran') === 'admin')
                         <div class="aksi">
                             <a class="btn sm warn" href="{{ route('admin.buku.edit', $b) }}">Edit</a>
                             <form method="POST" action="{{ route('admin.buku.destroy', $b) }}" data-konfirmasi="Buku &quot;{{ \Illuminate\Support\Str::limit($b->judul, 60) }}&quot; akan dihapus permanen."
@@ -40,6 +43,9 @@
                                 <button class="btn sm danger" type="submit">Hapus</button>
                             </form>
                         </div>
+                        @else
+                            -
+                        @endif
                     </td>
                 </tr>
             @empty

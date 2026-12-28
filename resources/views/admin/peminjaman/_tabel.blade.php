@@ -65,12 +65,14 @@
                                 <button class="btn sm sky" type="submit">Tandai Dibayar</button>
                             </form>
                         @endif
+                        @if (session('peran') === 'admin')
                         <form method="POST" action="{{ route('admin.peminjaman.destroy', $p) }}"
                               data-konfirmasi="Catatan peminjaman ini akan dihapus permanen dan tidak bisa dikembalikan."
                               data-konfirmasi-judul="Hapus catatan?" data-konfirmasi-tombol="Ya, hapus" data-konfirmasi-gaya="danger">
                             @csrf @method('DELETE')
                             <button class="btn sm danger" type="submit">Hapus</button>
                         </form>
+                        @endif
                     </div>
                 </td>
             </tr>

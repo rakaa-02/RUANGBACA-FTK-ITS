@@ -12,14 +12,23 @@
 <body class="kolom">
 <header class="vbar">
     <div class="vbar-in">
-        <img src="{{ asset('img/logo.svg') }}" alt="Logo">
-        <b>Ruang Baca FTK</b>
+        <a class="vbar-brand" href="{{ route('beranda') }}">
+            <img src="{{ asset('img/logo.svg') }}" alt="">
+            <b>Ruang Baca FTK</b>
+        </a>
         <span class="sp"></span>
-        <span class="nama">{{ session('nama') }}</span>
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit">Keluar</button>
-        </form>
+        @if (session('peran') === 'visitor')
+            <a class="vbar-link" href="{{ route('visitor.beranda') }}">Peminjaman Saya</a>
+            <span class="nama">{{ session('nama') }}</span>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit">Keluar</button>
+            </form>
+        @elseif (session('peran'))
+            <a class="vbar-link" href="{{ route(\App\Http\Middleware\PeranMiddleware::dashboard(session('peran'))) }}">Dashboard</a>
+        @else
+            <a class="vbar-link" href="{{ request()->fullUrlWithQuery(['masuk' => 1]) }}" data-buka-masuk>Masuk</a>
+        @endif
     </div>
 </header>
 
@@ -28,6 +37,9 @@
 </div>
 
 @include('partials.footer')
+@unless (session('peran'))
+    @include('partials.modal-masuk')
+@endunless
 <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}" defer></script>
 </body>
 </html>

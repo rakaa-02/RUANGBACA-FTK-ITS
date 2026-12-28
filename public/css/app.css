@@ -378,6 +378,13 @@ dl.tgl dd { margin: 0; font-weight: 600; }
 .kolom { display: flex; flex-direction: column; min-height: 100vh; }
 .kolom .vwrap { flex: 1; width: 100%; }
 
+/* Halaman masuk / daftar */
+.login-foot a { color: var(--sky-dark); font-weight: 600; }
+.login-foot.kecil { margin-top: 8px; font-size: 12.5px; }
+.login-card .alert { margin-bottom: 16px; }
+.login-card .hint { margin-top: 2px; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
 /* Login lebih ringkas di layar kecil (HP) */
 @media (max-width: 480px) {
   .login-card { padding: 28px 22px 24px; border-radius: 14px; }
@@ -385,4 +392,42 @@ dl.tgl dd { margin: 0; font-weight: 600; }
   .login-card h1 { font-size: 22px; }
   .login-card .sub { font-size: 13.5px; margin-bottom: 18px; }
   .login-card .stack { gap: 13px; }
+}
+
+/* ── Katalog publik & modal masuk ─────────────────────────── */
+.vbar-brand { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; }
+.vbar-link { color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; padding: 7px 14px; border-radius: 8px; background: rgba(255,255,255,.14); }
+.vbar-link:hover { background: rgba(255,255,255,.24); }
+.cari-publik { margin-top: 16px; max-width: 560px; }
+.cari-publik .input { flex: 1; width: auto; min-width: 0; }
+.kartu-buku { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; background: #fff; border-radius: var(--radius); padding: 18px 20px; box-shadow: 0 1px 3px rgba(15,27,61,.08); text-decoration: none; color: inherit; }
+.kartu-buku:hover { box-shadow: 0 6px 18px rgba(15,27,61,.14); }
+.kartu-buku h3 { font-size: 16px; overflow-wrap: anywhere; }
+.kartu-buku .badge { margin-top: auto; }
+.rinci { display: grid; grid-template-columns: 160px 1fr; gap: 8px 16px; margin: 18px 0 22px; }
+.rinci dt { color: var(--muted); }
+.rinci dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+dialog.masuk { width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.35); overflow: auto; color: var(--text); }
+dialog.masuk::backdrop { background: rgba(15,27,61,.6); backdrop-filter: blur(3px); }
+dialog.masuk[open] { animation: muncul .16s ease-out; }
+html:has(dialog.masuk[open]) { overflow: hidden; }
+.masuk-isi { position: relative; padding: 30px 28px 24px; }
+.masuk .logo { display: block; width: 72px; height: 72px; margin: 0 auto 14px; }
+.masuk h2 { text-align: center; color: var(--navy); font-size: 22px; }
+.masuk .sub { text-align: center; }
+.masuk .stack { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
+.masuk .stack > .btn { justify-content: center; padding: 12px; }
+.masuk .alert { margin: 14px 0 0; }
+.masuk-tutup { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 26px; line-height: 1; cursor: pointer; }
+.masuk-tutup:hover { background: #eef2f7; }
+
+@media (max-width: 760px) {
+  .rinci { grid-template-columns: 1fr; gap: 2px; }
+  .rinci dd { margin-bottom: 10px; }
+  .vbar b { font-size: 15px; }
+  .vbar-link { padding: 7px 10px; font-size: 13px; }
+  .masuk .input { font-size: 16px; }
+  .masuk-isi { padding: 26px 20px 20px; }
 }

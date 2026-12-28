@@ -12,17 +12,22 @@
 <body>
 <div class="app">
     <aside class="side">
-        <a href="{{ route('admin.dashboard') }}" class="side-brand">
+        @php($rumah = \App\Http\Middleware\PeranMiddleware::dashboard(session('peran')))
+        <a href="{{ route($rumah) }}" class="side-brand">
             <img src="{{ asset('img/logo.svg') }}" alt="Logo">
             <b>Ruang Baca<br>FTK</b>
         </a>
 
         <nav class="side-nav">
-            <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'dashboard']) Dashboard</a>
-            <a href="{{ route('admin.buku.index') }}" class="{{ request()->routeIs('admin.buku.*') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'buku']) Pendataan Buku</a>
+            <a href="{{ route($rumah) }}" class="{{ request()->routeIs($rumah) ? 'on' : '' }}">@include('partials.icons', ['nama' => 'dashboard']) Dashboard</a>
+            <a href="{{ route('admin.buku.index') }}" class="{{ request()->routeIs('admin.buku.*') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'buku']) {{ session('peran') === 'admin' ? 'Pendataan Buku' : 'Daftar Buku' }}</a>
+            <a href="{{ route('admin.permintaan.index') }}" class="{{ request()->routeIs('admin.permintaan.*') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'cek']) Permintaan Pinjam</a>
             <a href="{{ route('admin.peminjaman.index') }}" class="{{ request()->routeIs('admin.peminjaman.*') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'pinjam']) Peminjaman</a>
             <a href="{{ route('admin.dipinjam') }}" class="{{ request()->routeIs('admin.dipinjam*', 'admin.peminjam.*') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'jam']) Buku Dipinjam</a>
             <a href="{{ route('admin.anggota.index') }}" class="{{ request()->routeIs('admin.anggota.*') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'tumpuk']) Akun Mahasiswa</a>
+            @if (session('peran') === 'admin')
+                <a href="{{ route('admin.pengelola.index') }}" class="{{ request()->routeIs('admin.pengelola.*') ? 'on' : '' }}">@include('partials.icons', ['nama' => 'orang']) Admin &amp; Petugas</a>
+            @endif
         </nav>
 
         <div class="side-foot">
