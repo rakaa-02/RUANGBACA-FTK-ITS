@@ -29,6 +29,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware(PeranMiddleware::class.':visitor')->group(function () {
     Route::post('/buku/{buku}/pinjam', [KatalogController::class, 'pinjam'])
         ->whereNumber('buku')->middleware('throttle:10,1,pinjam')->name('buku.pinjam');
+    Route::get('/mahasiswa/status', [Visitor\BerandaController::class, 'status'])->name('visitor.status');
     Route::get('/mahasiswa/beranda', [Visitor\BerandaController::class, 'index'])->name('visitor.beranda');
 });
 

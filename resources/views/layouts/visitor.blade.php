@@ -18,10 +18,14 @@
     <main class="vwrap">@yield('content')</main>
 @endif
 
-@include('partials.footer')
+@if (session('peran') === 'visitor')
+    <div data-status="{{ route('visitor.status') }}" data-tanda="{{ \App\Http\Controllers\Visitor\BerandaController::tanda((int) session('uid')) }}" hidden></div>
+@endif
+@include('partials.footer-publik')
 @unless (session('peran'))
     @include('partials.modal-masuk')
 @endunless
 <script src="{{ asset('js/app.js') }}?v={{ filemtime(public_path('js/app.js')) }}" defer></script>
+@include('partials.muat-ulang')
 </body>
 </html>

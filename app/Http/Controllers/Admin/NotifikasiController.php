@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Peminjaman;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /** Notifikasi pengajuan pinjam untuk admin & petugas. Status baca disimpan per akun. */
 class NotifikasiController extends Controller
@@ -16,6 +18,27 @@ class NotifikasiController extends Controller
 
     /** Dipanggil berkala oleh browser: daftar terbaru, jumlah belum dibaca, dan toast yang belum pernah tampil. */
     public function tarik(Request $request): JsonResponse
+    {
+        try {
+            return $this->isi($request);
+        } catch (QueryException $e) {
+            if (Schema::hasTable(self::TABEL)) {
+                throw $e;
+            }
+
+            return response()->json(['pesan' => 'Tabel notifikasi belum dibuat. Jalankan database/tambah-notifikasi.sql.'], 503);
+        }
+    }
+
+    /** Berubah setiap ada pengajuan baru atau status peminjaman berganti. */
+    public static function tanda(): string
+    {
+        return md5(Peminjaman::query()->toBase()
+            ->selectRaw('status_peminjaman, COUNT(*) AS n, MAX(id_peminjaman) AS akhir, SUM(id_peminjaman) AS jumlah')
+            ->groupBy('status_peminjaman')->orderBy('status_peminjaman')->get()->toJson());
+    }
+
+    private function isi(Request $request): JsonResponse
     {
         $request->session()->reflash(); // polling tidak boleh menghabiskan pesan sukses halaman lain
         $uid = (int) $request->session()->get('uid');
@@ -38,6 +61,7 @@ class NotifikasiController extends Controller
         }
 
         return response()->json([
+            'tanda' => self::tanda(),
             'belum' => $this->belumDibaca($uid)->count(),
             'daftar' => $terbaru->map(fn ($p) => $this->bentuk($p, $dibaca->has($p->getKey())))->all(),
             'toast' => $toast,
@@ -58,6 +82,10 @@ class NotifikasiController extends Controller
     /** @param int[] $ids */
     public static function tandaiDibaca(int $uid, array $ids): void
     {
+        if (! Schema::hasTable(self::TABEL)) {
+            return; // halaman detail tetap bisa dibuka sebelum SQL dijalankan
+        }
+
         DB::table(self::TABEL)->insertOrIgnore(array_map(fn ($id) => ['id_admin' => $uid, 'id_peminjaman' => $id], $ids));
         DB::table(self::TABEL)->where('id_admin', $uid)->whereIn('id_peminjaman', $ids)
             ->whereNull('dibaca_pada')->update(['dibaca_pada' => now()]);

@@ -11,6 +11,20 @@ use Illuminate\View\View;
 /** Halaman khusus mahasiswa/siswa: hanya melihat peminjaman miliknya sendiri. */
 class BerandaController extends Controller
 {
+    /** Dipanggil berkala: berubah bila ada status peminjaman anggota yang berganti. */
+    public function status(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $request->session()->reflash();
+
+        return response()->json(['tanda' => self::tanda((int) $request->session()->get('uid'))]);
+    }
+
+    public static function tanda(int $idAkun): string
+    {
+        return md5(Peminjaman::where('id_akun', $idAkun)->orderBy('id_peminjaman')
+            ->toBase()->get(['id_peminjaman', 'status_peminjaman', 'catatan_petugas'])->toJson());
+    }
+
     public function index(Request $request): View
     {
         $akun = Akun::findOrFail($request->session()->get('uid'));

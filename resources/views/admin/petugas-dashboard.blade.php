@@ -4,6 +4,7 @@
 @section('heading', 'Dashboard Petugas')
 
 @section('content')
+<div data-segar>
 <div class="grid g4">
     <a class="card stat" href="{{ route('admin.permintaan.index') }}">
         <div><small>Menunggu diproses</small><strong>{{ $stats['menunggu'] }}</strong></div>
@@ -33,5 +34,6 @@
     @empty
         <p class="empty">Tidak ada pengajuan yang menunggu.</p>
     @endforelse
+</div>
 </div>
 @endsection

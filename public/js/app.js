@@ -1,7 +1,8 @@
 /* Ruang Baca FTK — skrip kecil bersama (tanpa library) */
 document.addEventListener('DOMContentLoaded', function () {
     // 1) Tabel jadi kartu di layar kecil: tiap sel diberi label dari judul kolomnya
-    document.querySelectorAll('table.tbl').forEach(function (tabel) {
+    var labelTabel = function (akar) {
+    akar.querySelectorAll('table.tbl').forEach(function (tabel) {
         var judul = Array.prototype.map.call(tabel.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
         tabel.querySelectorAll('tbody tr').forEach(function (baris) {
             Array.prototype.forEach.call(baris.children, function (sel, i) {
@@ -14,6 +15,49 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     });
+    };
+    labelTabel(document);
+
+    // Ambil ulang halaman ini lalu ganti hanya bagian [data-segar]. Hasil: true bila sudah diperbarui.
+    window.rbSegarkan = function () {
+        var lama = document.querySelector('[data-segar]');
+        if (!lama) return Promise.resolve(true);
+        // jangan menimpa isian yang sedang diketik (misalnya alasan penolakan) atau jendela konfirmasi
+        var diketik = Array.prototype.some.call(lama.querySelectorAll('input:not([type=hidden]), textarea'), function (i) {
+            return i.value !== i.defaultValue || i === document.activeElement;
+        });
+        if (diketik || document.querySelector('.modal.buka')) return Promise.resolve(false);
+
+        return fetch(window.location.href, { credentials: 'same-origin' }).then(function (res) {
+            if (!res.ok || res.redirected) return false;
+            return res.text().then(function (html) {
+                var baru = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-segar]');
+                if (!baru) return false;
+                lama.innerHTML = baru.innerHTML;
+                labelTabel(lama);
+                return true;
+            });
+        }).catch(function () { return false; });
+    };
+
+    // akun mahasiswa: cek status pengajuan tiap 10 detik
+    var pantau = document.querySelector('[data-status]');
+    if (pantau) {
+        var tandaStatus = pantau.getAttribute('data-tanda');
+        var cek = setInterval(function () {
+            if (document.hidden) return;
+            fetch(pantau.getAttribute('data-status'), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (res) {
+                    if (res.redirected || res.status === 401 || res.status === 403) { clearInterval(cek); return null; }
+                    return res.ok ? res.json() : null;
+                })
+                .then(function (d) {
+                    if (!d || d.tanda === tandaStatus) return;
+                    window.rbSegarkan().then(function (selesai) { if (selesai) tandaStatus = d.tanda; });
+                })
+                .catch(function () {});
+        }, 10000);
+    }
 
     // 2) Jendela konfirmasi (pengganti confirm bawaan browser) untuk form ber-atribut data-konfirmasi
     var modal = document.createElement('div');
@@ -185,6 +229,17 @@ document.addEventListener('DOMContentLoaded', function () {
         document.addEventListener('click', function (e) { if (!e.target.closest('.vbar')) aturMenu(false); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') aturMenu(false); });
     }
+
+    // tautan ke salah satu pertanyaan (#faq-...) langsung membukanya
+    var bukaFaq = function (hash) {
+        var d = /^#faq-[a-z]+$/.test(hash) && document.querySelector(hash);
+        if (d) d.open = true;
+    };
+    bukaFaq(window.location.hash);
+    window.addEventListener('hashchange', function () { bukaFaq(window.location.hash); });
+    document.querySelectorAll('a[href*="#faq-"]').forEach(function (a) {
+        a.addEventListener('click', function () { bukaFaq(a.hash); });
+    });
 
     // kerangka loading katalog saat mencari atau pindah halaman
     var katalog = document.getElementById('katalog'), pola = document.getElementById('kerangka-katalog');

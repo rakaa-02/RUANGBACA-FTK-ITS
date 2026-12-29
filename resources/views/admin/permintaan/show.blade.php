@@ -4,6 +4,7 @@
 @section('heading', 'Detail Pengajuan')
 
 @section('content')
+<div data-segar>
 @php
     $label = ['menunggu' => 'Menunggu', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak', 'dipinjam' => 'Dipinjam', 'terlambat' => 'Terlambat', 'dikembalikan' => 'Dikembalikan'][$p->label];
     $warna = ['menunggu' => 'dipinjam', 'disetujui' => 'dikembalikan', 'ditolak' => 'terlambat'][$p->label] ?? $p->label;
@@ -47,5 +48,6 @@
         @endif
         <a class="btn ghost" href="{{ route('admin.permintaan.index') }}">Semua permintaan</a>
     </div>
+</div>
 </div>
 @endsection

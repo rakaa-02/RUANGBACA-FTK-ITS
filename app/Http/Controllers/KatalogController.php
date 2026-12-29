@@ -13,7 +13,7 @@ use Illuminate\View\View;
 /** Beranda, katalog, dan detail buku untuk umum; pengajuan pinjam untuk anggota yang sudah masuk. */
 class KatalogController extends Controller
 {
-    /** Beranda: banner, layanan, koleksi terbaru, info, FAQ, lokasi. */
+    /** Beranda: banner, koleksi terbaru, info, tentang kami, FAQ, lokasi. */
     public function beranda(Request $request): View|RedirectResponse
     {
         // tautan lama /?q=... dan /?page=... diteruskan ke halaman Katalog
@@ -21,7 +21,7 @@ class KatalogController extends Controller
             return redirect()->route('katalog', $request->only('q', 'page'));
         }
 
-        return view('publik.beranda', ['terbaru' => $this->daftarBuku()->limit(6)->get()]);
+        return view('publik.beranda', ['terbaru' => $this->daftarBuku()->limit(8)->get()]);
     }
 
     public function index(Request $request): View

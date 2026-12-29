@@ -2,7 +2,51 @@
 
 Panduan singkat: cara memasang pembaruan, serta peta file untuk bahan presentasi.
 
-## 1. Memasang pembaruan ini (v5)
+## Pembaruan v12: notifikasi, muat ulang otomatis, footer
+1. Salin isi zip ke folder proyek (Replace). Pastikan `database/tambah-notifikasi.sql` sudah dijalankan.
+2. `php artisan route:clear`, `php artisan view:clear`, `php artisan config:clear`, lalu Ctrl+F5.
+3. Muat ulang otomatis (lokal): sekali `npm install -D vite`, lalu jalankan `npx vite --config vite.reload.config.mjs`
+   di terminal kedua, di samping `php artisan serve`. Butuh `APP_ENV=local`.
+4. Footer: gambar latar di `public/img/footer-bg.jpg`, logo di `public/img/logo-its.png`, kontak di `config/kontak.php`,
+   profil dan jam di `config/tentang.php`.
+
+## Pembaruan v11: lebar layar, Tentang Kami
+1. Salin isi zip ke folder proyek (Replace). Tidak ada perubahan database. `config/ruangbaca.php` tidak ditimpa.
+2. Ganti teks "(contoh)" di `config/tentang.php`. Kunci `profil` dan `jam_buka` di `config/ruangbaca.php` tidak dipakai lagi.
+3. `php artisan view:clear`, `php artisan config:clear`, lalu Ctrl+F5.
+
+## Pembaruan v9: susunan beranda
+1. Salin isi zip ke folder proyek (Replace). Tidak ada perubahan database.
+2. Taruh logo ITS resmi di `public/img/logo-its.png` (atau `.svg`).
+3. Isi `config/ruangbaca.php` (jam buka, alamat, peta, pengumuman, agenda). Yang kosong disembunyikan.
+4. `php artisan route:clear`, `php artisan view:clear`, `php artisan config:clear`, lalu Ctrl+F5.
+
+## Pembaruan v8: pop-up masuk/daftar, notifikasi, desain
+Syarat: v7 (bagian di bawah) sudah terpasang.
+1. Ekspor cadangan database, lalu jalankan `database/tambah-notifikasi.sql` **sekali** (lokal dan Wasmer).
+   Hanya membuat tabel baru `notifikasi_admin`. Tanpa ini, halaman detail pengajuan akan error.
+2. Salin isi zip ke folder proyek (Replace), lalu hapus `resources/views/auth/daftar.blade.php`.
+3. `php artisan route:clear`, `php artisan view:clear`, `php artisan config:clear`, lalu tekan Ctrl+F5 di browser.
+
+## 0. Pembaruan v7: autentikasi
+1. **Ekspor cadangan database.**
+2. Pastikan `database/ubah-peminjaman.sql` (tahap 2) sudah dijalankan. Jangan jalankan dua kali.
+3. Jalankan `database/tambah-peran.sql` **sekali** (lokal dan Wasmer). Akun petugas lama menjadi `admin`.
+4. Salin isi zip ke folder proyek (Replace), lalu hapus `resources/views/auth/login.blade.php`.
+5. `php artisan route:clear`, `php artisan view:clear`, `php artisan config:clear`.
+
+| Fitur | Admin | Petugas |
+|---|---|---|
+| Permintaan, peminjaman loket, pengembalian, denda, buku dipinjam | ya | ya |
+| Akun mahasiswa: lihat, tambah, ubah (termasuk reset password) | ya | ya |
+| Hapus akun mahasiswa, hapus catatan peminjaman | ya | tidak |
+| Tambah/ubah/hapus/export buku (petugas hanya melihat) | ya | tidak |
+| Kelola akun admin & petugas, dashboard analitik | ya | tidak |
+
+Aturan pinjam anggota: tidak ada buku terlambat, tidak ada denda belum dibayar, maksimal 3 buku
+(`Peminjaman::MAKS_PINJAM`).
+
+## 1. Memasang pembaruan sebelumnya (v5)
 1. **Ekspor cadangan database** dulu.
 2. Jalankan `database/tambah-kolom.sql` **sekali** pada database (HeidiSQL/phpMyAdmin → tab SQL).
    Lakukan juga di database Wasmer lewat **DB Explorer → SQL**.

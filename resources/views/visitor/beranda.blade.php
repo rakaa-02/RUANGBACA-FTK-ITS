@@ -3,6 +3,7 @@
 @section('title', 'Peminjaman Saya')
 
 @section('content')
+<div data-segar>
 <section class="hello">
     <h1>Halo, {{ $akun->Nickname }}</h1>
     <p>{{ $akun->Fakultas }} · NIM {{ $akun->NIM }}</p>
@@ -96,5 +97,6 @@
         </div>
         {{ $riwayat->links() }}
     @endif
+</div>
 </div>
 @endsection

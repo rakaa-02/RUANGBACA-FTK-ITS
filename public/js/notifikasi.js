@@ -1,4 +1,4 @@
-/* Lonceng & toast pengajuan pinjam (admin/petugas). Menarik data tiap 12 detik. */
+/* Lonceng & toast pengajuan pinjam (admin/petugas). Menarik data tiap 10 detik. */
 document.addEventListener('DOMContentLoaded', function () {
     var akar = document.querySelector('.notif');
     if (!akar) return;
@@ -7,6 +7,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var panel = akar.querySelector('.notif-panel'), daftar = akar.querySelector('.notif-daftar');
     var wadah = document.querySelector('.toasts');
     var berhenti = false, sibuk = false;
+    var tanda = akar.dataset.tanda, perluSegar = false;
+    var dikenal = null; // id pengajuan yang sudah pernah dilihat jendela ini
 
     // teks dari database selalu dimasukkan lewat textContent (aman dari XSS)
     function el(tag, kelas, teks) {
@@ -19,10 +21,31 @@ document.addEventListener('DOMContentLoaded', function () {
     function kirim(url) {
         return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': akar.dataset.token } })
             .then(function (res) {
-                if (res.redirected || res.status === 401 || res.status === 403 || res.status === 419) berhenti = true; // sesi berakhir
-                if (!res.ok || res.redirected) throw new Error('gagal');
+                if (res.redirected || res.status === 401 || res.status === 403 || res.status === 419) {
+                    berhenti = true;
+                    masalah('Sesi admin berakhir atau diganti akun lain di browser ini. Masuk lagi, dan pakai jendela incognito untuk akun mahasiswa.');
+                    throw new Error('sesi');
+                }
+                if (!res.ok) {
+                    return res.json().catch(function () { return {}; }).then(function (d) {
+                        masalah(d.pesan || 'Notifikasi gagal dimuat (kode ' + res.status + '). Cek storage/logs/laravel.log.');
+                        throw new Error('gagal');
+                    });
+                }
                 return res.json();
             });
+    }
+
+    // kegagalan ditampilkan, tidak lagi diam-diam
+    var pesanTerakhir = '';
+    function masalah(pesan) {
+        daftar.textContent = '';
+        daftar.appendChild(el('li', 'notif-kosong', pesan));
+        badge.hidden = false;
+        badge.textContent = '!';
+        tombol.setAttribute('aria-label', 'Notifikasi bermasalah');
+        if (pesan !== pesanTerakhir) toast('Notifikasi tidak berjalan', [pesan], window.location.href, 'Muat ulang');
+        pesanTerakhir = pesan;
     }
 
     function hitung(n) {
@@ -45,8 +68,8 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    function toast(judul, baris, url) {
-        var t = el('div', 'toast'), tutup = el('button', 'toast-tutup', '×'), lihat = el('a', 'btn sm sky', 'Lihat');
+    function toast(judul, baris, url, label) {
+        var t = el('div', 'toast'), tutup = el('button', 'toast-tutup', '×'), lihat = el('a', 'btn sm sky', label || 'Lihat');
         var hapus = function () { t.classList.add('pergi'); setTimeout(function () { t.remove(); }, 200); };
         tutup.type = 'button';
         tutup.setAttribute('aria-label', 'Tutup');
@@ -59,7 +82,7 @@ document.addEventListener('DOMContentLoaded', function () {
         wadah.appendChild(t);
         // hilang sendiri, kecuali sedang ditunjuk atau difokus
         var timer;
-        var mulai = function () { clearTimeout(timer); timer = setTimeout(hapus, 15000); };
+        var mulai = function () { clearTimeout(timer); timer = setTimeout(hapus, 30000); };
         var tahan = function () { clearTimeout(timer); };
         t.addEventListener('mouseenter', tahan); t.addEventListener('focusin', tahan);
         t.addEventListener('mouseleave', mulai); t.addEventListener('focusout', mulai);
@@ -70,13 +93,27 @@ document.addEventListener('DOMContentLoaded', function () {
         if (berhenti || sibuk || document.hidden) return;
         sibuk = true;
         kirim(akar.dataset.tarik).then(function (d) {
+            pesanTerakhir = '';
+            if (d.tanda !== tanda) { tanda = d.tanda; perluSegar = true; }
+            // daftar di halaman diperbarui; ditunda bila petugas sedang mengetik
+            if (perluSegar && window.rbSegarkan) window.rbSegarkan().then(function (selesai) { if (selesai) perluSegar = false; });
             hitung(d.belum);
             gambar(d.daftar);
-            d.toast.slice(0, 3).reverse().forEach(function (n) {
+            // jendela lain (mis. di monitor kedua) mungkin sudah lebih dulu mengambil toast-nya
+            var muncul = d.toast.slice();
+            if (dikenal) {
+                d.daftar.forEach(function (n) {
+                    var sudah = muncul.some(function (t) { return t.id === n.id; });
+                    if (!sudah && !dikenal[n.id] && !n.dibaca && n.status === 'Menunggu') muncul.push(n);
+                });
+            }
+            dikenal = dikenal || {};
+            d.daftar.concat(d.toast).forEach(function (n) { dikenal[n.id] = true; });
+            muncul.slice(0, 3).reverse().forEach(function (n) {
                 toast('Pengajuan pinjam baru', [n.nama + ' · NRP ' + n.nrp, n.judul, n.waktu], n.url);
             });
-            if (d.toast.length > 3) {
-                toast((d.toast.length - 3) + ' pengajuan lainnya', [], wadah.dataset.semua || d.toast[3].url);
+            if (muncul.length > 3) {
+                toast((muncul.length - 3) + ' pengajuan lainnya', [], wadah.dataset.semua || muncul[3].url);
             }
         }).catch(function () {}).then(function () { sibuk = false; });
     }
@@ -99,6 +136,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     tarik();
-    setInterval(tarik, 12000);
+    setInterval(tarik, 10000);
     document.addEventListener('visibilitychange', tarik);
 });

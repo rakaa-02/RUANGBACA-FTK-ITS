@@ -8,6 +8,7 @@
 @if (session('sukses') && session('peran'))<div class="alert sukses">{{ session('sukses') }}</div>@endif
 @if (session('galat'))<div class="alert galat">{{ session('galat') }}</div>@endif
 
+<div data-segar>
 <article class="card">
     <h1 class="judul-buku" title="{{ $buku->judul }}">{{ $buku->judul_tampil }}</h1>
     <p class="sub">{{ $buku->pengarang ?: 'Pengarang tidak tercatat' }}</p>
@@ -52,4 +53,5 @@
         </form>
     @endif
 </article>
+</div>
 @endsection

@@ -5,6 +5,7 @@
 @section('lead', 'Setujui atau tolak pengajuan, lalu serahkan bukunya saat diambil.')
 
 @section('content')
+<div data-segar>
 <div class="card">
     <div class="table-wrap">
         <table class="tbl">
@@ -35,7 +36,7 @@
                                     <button class="btn sm sky" type="submit">Serahkan</button>
                                 </form>
                             @endif
-                            <form method="POST" action="{{ route('admin.permintaan.tolak', $p) }}">
+                            <form method="POST" action="{{ route('admin.permintaan.tolak', $p) }}" class="tolak-baris">
                                 @csrf @method('PATCH')
                                 <input class="input" name="catatan_petugas" maxlength="255" placeholder="Alasan (opsional)" aria-label="Alasan penolakan">
                                 <button class="btn sm danger" type="submit">Tolak</button>
@@ -50,5 +51,6 @@
         </table>
     </div>
     {{ $daftar->links() }}
+</div>
 </div>
 @endsection

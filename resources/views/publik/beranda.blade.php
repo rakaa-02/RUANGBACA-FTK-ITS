@@ -4,6 +4,7 @@
 
 @php
     $info = config('ruangbaca');
+    $tentang = config('tentang');
     $maks = \App\Models\Peminjaman::MAKS_PINJAM;
     $lama = \App\Models\Peminjaman::LAMA_PINJAM;
     $denda = number_format(\App\Models\Peminjaman::DENDA_PER_HARI, 0, ',', '.');
@@ -20,28 +21,6 @@
             @include('publik._banner')
         </div>
     </div>
-
-    <section class="bagian" id="layanan" aria-labelledby="j-layanan">
-        <div class="isi">
-            <h2 id="j-layanan">Layanan</h2>
-            <ul class="layanan">
-                <li>
-                    <span class="ico">@include('partials.icons', ['nama' => 'buku'])</span>
-                    <div><h3>Peminjaman</h3><p>Ajukan dari halaman detail buku, lalu ambil di ruang baca setelah disetujui.</p></div>
-                </li>
-                <li>
-                    <span class="ico">@include('partials.icons', ['nama' => 'pinjam'])</span>
-                    <div><h3>Pengembalian</h3><p>Serahkan buku ke petugas ruang baca paling lambat {{ $lama }} hari.</p></div>
-                </li>
-                @if (filled($info['perpanjangan'] ?? null))
-                    <li>
-                        <span class="ico">@include('partials.icons', ['nama' => 'jam'])</span>
-                        <div><h3>Perpanjangan</h3><p>{{ $info['perpanjangan'] }}</p></div>
-                    </li>
-                @endif
-            </ul>
-        </div>
-    </section>
 
     @if ($terbaru->isNotEmpty())
         <section class="bagian" aria-labelledby="j-terbaru">
@@ -83,25 +62,19 @@
         </section>
     @endif
 
-    @if (filled($info['profil'] ?? null))
-        <section class="bagian" id="profil" aria-labelledby="j-profil">
-            <div class="isi sempit"><h2 id="j-profil">Profil</h2><p>{{ $info['profil'] }}</p></div>
-        </section>
-    @endif
-
     <section class="bagian" id="faq" aria-labelledby="j-faq">
-        <div class="isi sempit">
+        <div class="isi">
             <h2 id="j-faq">Pertanyaan Umum</h2>
             <div class="faq">
-                @if (! empty($info['jam_buka']))
+                @if (! empty($tentang['jam_layanan']))
                     <details>
                         <summary>Kapan ruang baca buka?</summary>
                         <dl class="rinci">
-                            @foreach ($info['jam_buka'] as $hari => $jam)<dt>{{ $hari }}</dt><dd>{{ $jam }}</dd>@endforeach
+                            @foreach ($tentang['jam_layanan'] as $hari => $jam)<dt>{{ $hari }}</dt><dd>{{ $jam }}</dd>@endforeach
                         </dl>
                     </details>
                 @endif
-                <details>
+                <details id="faq-pinjam">
                     <summary>Bagaimana cara meminjam buku?</summary>
                     <ol>
                         <li>Cari buku di Katalog, lalu buka halaman detailnya.</li>
@@ -111,10 +84,16 @@
                     </ol>
                     <p>Maksimal {{ $maks }} buku sekaligus, tanpa buku terlambat atau denda yang belum dibayar.</p>
                 </details>
-                <details>
+                <details id="faq-kembali">
                     <summary>Bagaimana cara mengembalikan buku?</summary>
                     <p>Serahkan buku kepada petugas ruang baca paling lambat {{ $lama }} hari sejak diterima. Keterlambatan dikenai denda Rp {{ $denda }} per hari.</p>
                 </details>
+                @if (filled($info['perpanjangan'] ?? null))
+                    <details>
+                        <summary>Bagaimana cara memperpanjang peminjaman?</summary>
+                        <p>{{ $info['perpanjangan'] }}</p>
+                    </details>
+                @endif
             </div>
         </div>
     </section>

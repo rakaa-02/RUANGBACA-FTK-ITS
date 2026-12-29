@@ -3,13 +3,9 @@
     $beranda = route('beranda');
     // logo ITS resmi: taruh file di public/img/logo-its.svg atau logo-its.png
     $logoIts = collect(['img/logo-its.svg', 'img/logo-its.png'])->first(fn ($f) => is_file(public_path($f)));
-    $layanan = array_filter([
-        'Peminjaman' => $beranda.'#layanan',
-        'Pengembalian' => $beranda.'#layanan',
-        'Perpanjangan' => filled($info['perpanjangan'] ?? null) ? $beranda.'#layanan' : null,
-    ]);
+    // "Profil" selalu ada; dua lainnya hanya bila datanya diisi
     $tentang = array_filter([
-        'Profil' => filled($info['profil'] ?? null) ? $beranda.'#profil' : null,
+        'Profil' => '#tentang',
         'Pengumuman & Agenda' => ($info['pengumuman'] ?? []) || ($info['agenda'] ?? []) ? $beranda.'#informasi' : null,
         'Lokasi' => filled($info['alamat'] ?? null) ? $beranda.'#lokasi' : null,
     ]);
@@ -28,16 +24,17 @@
         <nav class="vmenu" id="vmenu" aria-label="Menu utama">
             <a href="{{ $beranda }}" @class(['on' => request()->routeIs('beranda')])>Beranda</a>
             <a href="{{ route('katalog') }}" @class(['on' => request()->routeIs('katalog', 'buku.show')])>Katalog</a>
-            @foreach (['Layanan' => $layanan, 'Tentang Kami' => $tentang] as $judul => $anak)
-                @if ($anak)
-                    <div class="turun">
-                        <button type="button" aria-expanded="false" aria-controls="turun-{{ $loop->index }}">{{ $judul }} <span class="panah" aria-hidden="true"></span></button>
-                        <div class="turun-isi" id="turun-{{ $loop->index }}">
-                            @foreach ($anak as $label => $url)<a href="{{ $url }}">{{ $label }}</a>@endforeach
-                        </div>
+            <a href="{{ $beranda }}#faq-pinjam">Layanan</a>
+            @if (count($tentang) === 1)
+                <a href="#tentang">Tentang Kami</a>
+            @else
+                <div class="turun">
+                    <button type="button" aria-expanded="false" aria-controls="turun-tentang">Tentang Kami <span class="panah" aria-hidden="true"></span></button>
+                    <div class="turun-isi" id="turun-tentang">
+                        @foreach ($tentang as $label => $url)<a href="{{ $url }}">{{ $label }}</a>@endforeach
                     </div>
-                @endif
-            @endforeach
+                </div>
+            @endif
             <a href="{{ $beranda }}#faq">FAQ</a>
             @if (session('peran') === 'visitor')
                 <a href="{{ route('visitor.beranda') }}" @class(['on' => request()->routeIs('visitor.beranda')])>Peminjaman Saya</a>
